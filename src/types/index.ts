@@ -59,7 +59,15 @@ export type FoodCategory =
 
 export type DietaryType = 'vegetarian' | 'non-vegetarian' | 'vegan';
 
-export type ListingStatus = 'active' | 'reserved' | 'completed' | 'expired' | 'draft' | 'flagged';
+export type ListingStatus =
+  | 'active'
+  | 'partially_reserved'
+  | 'reserved'
+  | 'completed'
+  | 'expired'
+  | 'cancelled'
+  | 'draft'
+  | 'flagged';
 
 export interface FoodListing {
   id: string;
@@ -142,28 +150,48 @@ export interface Reservation {
   feedbackComment?: string;
 }
 
+export type VolunteerTaskStatus =
+  | 'open'
+  | 'assigned'
+  | 'reached_pickup'
+  | 'food_collected'
+  | 'pickup_verified'
+  | 'en_route_delivery'
+  | 'reached_ngo'
+  | 'delivered'
+  | 'cancelled';
+
 export interface VolunteerTask {
   id: string;
   reservationId: string;
   listingTitle: string;
+  foodImage?: string;
+  category?: FoodCategory;
+  priority?: 'normal' | 'high' | 'urgent';
   providerName: string;
   providerPhone: string;
   pickupAddress: string;
   pickupLat: number;
   pickupLng: number;
+  pickupInstructions?: string;
   ngoName: string;
+  ngoContactPerson?: string;
   ngoPhone: string;
   deliveryAddress: string;
   deliveryLat: number;
   deliveryLng: number;
+  deliveryInstructions?: string;
   quantityKg: number;
   portions: number;
+  scheduledPickupTime?: string;
   pickupDeadline: string;
   estimatedDistanceKm: number;
-  status: 'open' | 'assigned' | 'en_route_pickup' | 'picked_up' | 'en_route_delivery' | 'delivered';
+  estimatedDurationMin?: number;
+  status: VolunteerTaskStatus;
   volunteerId?: string;
   qrCode: string;
   qrVerified: boolean;
+  deliveryVerified?: boolean;
   completedAt?: string;
 }
 

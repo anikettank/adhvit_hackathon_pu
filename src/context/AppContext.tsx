@@ -10,6 +10,7 @@ import {
   User,
   UserRole,
   VolunteerTask,
+  VolunteerTaskStatus,
 } from '@/types';
 import { DEMO_USERS, INITIAL_USERS } from '@/data/mock/users';
 import { INITIAL_ORGANISATIONS } from '@/data/mock/organisations';
@@ -79,6 +80,7 @@ interface AppContextValue extends AppState {
   toggleTheme: () => void;
   toggleSaveListing: (listingId: string) => void;
   createListing: (listing: Omit<FoodListing, 'id' | 'createdAt' | 'reservedQuantityKg'>) => FoodListing;
+  duplicateListing: (id: string) => FoodListing | null;
   updateListing: (id: string, updates: Partial<FoodListing>) => void;
   deleteListing: (id: string) => void;
   createReservation: (payload: {
@@ -89,8 +91,9 @@ interface AppContextValue extends AppState {
     volunteerPreference: 'ngo_volunteer' | 'platform_volunteer' | 'self_pickup';
   }) => Reservation | null;
   updateReservationStatus: (id: string, status: ReservationStatus, volunteerId?: string) => void;
-  acceptVolunteerTask: (taskId: string) => void;
+  acceptVolunteerTask: (taskId: string) => boolean;
   advanceVolunteerTask: (taskId: string, qrVerified?: boolean) => void;
+  setVolunteerTaskStatus: (taskId: string, status: VolunteerTaskStatus, qrVerified?: boolean) => void;
   verifyOrganisation: (orgId: string, decision: 'verified' | 'rejected', reason?: string) => void;
   toggleUserStatus: (userId: string) => void;
   updateComplaint: (id: string, status: Complaint['status'], resolutionNotes?: string) => void;
@@ -225,6 +228,24 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
       ...prev,
       listings: prev.listings.map((l) => (l.id === id ? { ...l, ...updates } : l)),
     }));
+  };
+
+  const duplicateListing = (id: string): FoodListing | null => {
+    const source = state.listings.find((l) => l.id === id);
+    if (!source) return null;
+    const copy: FoodListing = {
+      ...source,
+      id: `lst-${Date.now().toString().slice(-4)}`,
+      title: `${source.title} (Copy)`,
+      reservedQuantityKg: 0,
+      status: 'draft',
+      createdAt: new Date().toISOString(),
+    };
+    setState((prev) => ({
+      ...prev,
+      listings: [copy, ...prev.listings],
+    }));
+    return copy;
   };
 
   const deleteListing = (id: string) => {
@@ -370,7 +391,10 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
     });
   };
 
-  const acceptVolunteerTask = (taskId: string) => {
+  const acceptVolunteerTask = (taskId: string): boolean => {
+    const existing = state.volunteerTasks.find((t) => t.id === taskId);
+    if (!existing || existing.status !== 'open') return false;
+
     setState((prev) => {
       const vol = prev.currentUser || DEMO_USERS.volunteer;
       return {
@@ -395,22 +419,17 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
         }),
       };
     });
+    return true;
   };
 
-  const advanceVolunteerTask = (taskId: string, qrVerified = false) => {
+  const setVolunteerTaskStatus = (
+    taskId: string,
+    nextStatus: VolunteerTaskStatus,
+    qrVerified = false
+  ) => {
     setState((prev) => {
-      const order: VolunteerTask['status'][] = [
-        'assigned',
-        'en_route_pickup',
-        'picked_up',
-        'en_route_delivery',
-        'delivered',
-      ];
       const task = prev.volunteerTasks.find((t) => t.id === taskId);
       if (!task) return prev;
-      const idx = order.indexOf(task.status);
-      const nextStatus = idx >= 0 && idx < order.length - 1 ? order[idx + 1] : 'delivered';
-
       return {
         ...prev,
         volunteerTasks: prev.volunteerTasks.map((t) =>
@@ -418,21 +437,33 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
             ? {
                 ...t,
                 status: nextStatus,
-                qrVerified: qrVerified || t.qrVerified || nextStatus === 'picked_up' || nextStatus === 'delivered',
+                qrVerified:
+                  qrVerified ||
+                  t.qrVerified ||
+                  nextStatus === 'pickup_verified' ||
+                  nextStatus === 'delivered',
+                deliveryVerified: nextStatus === 'delivered' ? true : t.deliveryVerified,
                 completedAt: nextStatus === 'delivered' ? new Date().toISOString() : t.completedAt,
               }
             : t
         ),
         reservations: prev.reservations.map((r) => {
           if (r.id !== task.reservationId) return r;
-          if (nextStatus === 'picked_up') {
+          if (nextStatus === 'pickup_verified' || nextStatus === 'food_collected') {
             return {
               ...r,
               status: 'picked_up',
-              qrVerified: true,
+              qrVerified: nextStatus === 'pickup_verified' ? true : r.qrVerified,
               timeline: [
                 ...r.timeline,
-                { status: 'picked_up', label: 'QR Verified & Picked Up', timestamp: new Date().toISOString() },
+                {
+                  status: 'picked_up',
+                  label:
+                    nextStatus === 'pickup_verified'
+                      ? 'QR Verified & Picked Up'
+                      : 'Food Collected from Provider',
+                  timestamp: new Date().toISOString(),
+                },
               ],
             };
           }
@@ -447,10 +478,36 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
               ],
             };
           }
+          if (nextStatus === 'cancelled') {
+            return {
+              ...r,
+              status: 'cancelled',
+              timeline: [
+                ...r.timeline,
+                { status: 'cancelled', label: 'Assignment Cancelled', timestamp: new Date().toISOString() },
+              ],
+            };
+          }
           return r;
         }),
       };
     });
+  };
+
+  const advanceVolunteerTask = (taskId: string, qrVerified = false) => {
+    const order: VolunteerTaskStatus[] = [
+      'assigned',
+      'reached_pickup',
+      'food_collected',
+      'pickup_verified',
+      'reached_ngo',
+      'delivered',
+    ];
+    const task = state.volunteerTasks.find((t) => t.id === taskId);
+    if (!task) return;
+    const idx = order.indexOf(task.status);
+    const nextStatus = idx >= 0 && idx < order.length - 1 ? order[idx + 1] : 'delivered';
+    setVolunteerTaskStatus(taskId, nextStatus, qrVerified);
   };
 
   const verifyOrganisation = (orgId: string, decision: 'verified' | 'rejected', reason?: string) => {
@@ -517,12 +574,14 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
         toggleTheme,
         toggleSaveListing,
         createListing,
+        duplicateListing,
         updateListing,
         deleteListing,
         createReservation,
         updateReservationStatus,
         acceptVolunteerTask,
         advanceVolunteerTask,
+        setVolunteerTaskStatus,
         verifyOrganisation,
         toggleUserStatus,
         updateComplaint,

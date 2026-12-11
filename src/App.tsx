@@ -46,7 +46,9 @@ import { VolunteerTasksPage } from '@/pages/volunteer/VolunteerTasksPage';
 import { VolunteerAssignmentsPage } from '@/pages/volunteer/VolunteerAssignmentsPage';
 import { VolunteerActivePickupPage } from '@/pages/volunteer/VolunteerActivePickupPage';
 import { VolunteerHistoryPage } from '@/pages/volunteer/VolunteerHistoryPage';
+import { VolunteerContributionsPage } from '@/pages/volunteer/VolunteerContributionsPage';
 import { VolunteerProfilePage } from '@/pages/volunteer/VolunteerProfilePage';
+import { VolunteerSettingsPage } from '@/pages/volunteer/VolunteerSettingsPage';
 
 // Admin Pages
 import { AdminOverview } from '@/pages/admin/AdminOverview';
@@ -115,9 +117,10 @@ export function App() {
                 <Route path="assignments" element={<VolunteerAssignmentsPage />} />
                 <Route path="active-pickup" element={<VolunteerActivePickupPage />} />
                 <Route path="history" element={<VolunteerHistoryPage />} />
-                <Route path="contributions" element={<VolunteerHistoryPage />} />
+                <Route path="contributions" element={<VolunteerContributionsPage />} />
+                <Route path="notifications" element={<NotificationsView role="volunteer" />} />
                 <Route path="profile" element={<VolunteerProfilePage />} />
-                <Route path="settings" element={<VolunteerProfilePage />} />
+                <Route path="settings" element={<VolunteerSettingsPage />} />
               </Route>
 
               {/* Admin Dashboard */}

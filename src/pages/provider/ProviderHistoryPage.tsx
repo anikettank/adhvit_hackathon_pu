@@ -1,5 +1,5 @@
-import React from 'react';
-import { Download } from 'lucide-react';
+import React, { useMemo, useState } from 'react';
+import { Download, Search } from 'lucide-react';
 import { Button } from '@/components/common/Button';
 import { StatusBadge } from '@/components/common/Badge';
 import { DataTable, Column } from '@/components/common/DataTable';
@@ -13,14 +13,29 @@ export const ProviderHistoryPage: React.FC = () => {
   const { reservations } = useApp();
   const { toast } = useToast();
 
-  const completed = reservations.filter(
-    (r) => r.status === 'delivered' || r.status === 'picked_up'
-  );
+  const [search, setSearch] = useState('');
+  const [categoryFilter, setCategoryFilter] = useState('all');
+  const [statusFilter, setStatusFilter] = useState('all');
+  const [dateFilter, setDateFilter] = useState('');
+
+  const filtered = useMemo(() => {
+    return reservations.filter((r) => {
+      const isHistory = ['delivered', 'picked_up', 'cancelled'].includes(r.status);
+      if (!isHistory) return false;
+      const matchesSearch =
+        r.listingTitle.toLowerCase().includes(search.toLowerCase()) ||
+        r.ngoName.toLowerCase().includes(search.toLowerCase());
+      const matchesCat = categoryFilter === 'all' || r.category === categoryFilter;
+      const matchesStatus = statusFilter === 'all' || r.status === statusFilter;
+      const matchesDate = !dateFilter || r.createdAt.startsWith(dateFilter);
+      return matchesSearch && matchesCat && matchesStatus && matchesDate;
+    });
+  }, [reservations, search, categoryFilter, statusFilter, dateFilter]);
 
   const exportCsv = () => {
     const rows = [
       ['ID', 'Date', 'Dish', 'Category', 'Quantity (kg)', 'Receiving NGO', 'Status'],
-      ...completed.map((r) => [
+      ...filtered.map((r) => [
         r.id,
         formatDateOnly(r.createdAt),
         r.listingTitle,
@@ -42,12 +57,31 @@ export const ProviderHistoryPage: React.FC = () => {
   };
 
   const columns: Column<Reservation>[] = [
-    { key: 'date', header: 'Date', render: (r) => formatDateOnly(r.createdAt) },
-    { key: 'title', header: 'Food Item', render: (r) => <span className="font-semibold">{r.listingTitle}</span> },
-    { key: 'category', header: 'Category', render: (r) => r.category },
-    { key: 'qty', header: 'Quantity', render: (r) => `${r.reservedQuantityKg} kg` },
+    {
+      key: 'title',
+      header: 'Food Item',
+      render: (r) => (
+        <div className="flex items-center gap-3">
+          <img
+            src={r.listingImage}
+            alt={r.listingTitle}
+            className="h-10 w-10 shrink-0 rounded-lg object-cover"
+          />
+          <div>
+            <p className="font-semibold text-foreground">{r.listingTitle}</p>
+            <p className="text-xs text-muted-foreground">{r.category}</p>
+          </div>
+        </div>
+      ),
+    },
     { key: 'ngo', header: 'Receiving NGO', render: (r) => r.ngoName },
-    { key: 'status', header: 'Delivery Status', render: (r) => <StatusBadge status={r.status} /> },
+    {
+      key: 'qty',
+      header: 'Quantity Donated',
+      render: (r) => `${r.reservedQuantityKg} kg (${r.reservedPortions} portions)`,
+    },
+    { key: 'date', header: 'Completion Date', render: (r) => formatDateOnly(r.createdAt) },
+    { key: 'status', header: 'Status', render: (r) => <StatusBadge status={r.status} /> },
   ];
 
   return (
@@ -61,11 +95,50 @@ export const ProviderHistoryPage: React.FC = () => {
         </div>
         <Button variant="outline" onClick={exportCsv}>
           <Download className="h-4 w-4" />
-          Export Report (CSV)
+          Export CSV
         </Button>
       </div>
 
-      <DataTable data={completed} columns={columns} keyExtractor={(r) => r.id} />
+      <div className="flex flex-wrap items-center gap-3 rounded-2xl border border-border bg-card p-4 shadow-subtle">
+        <div className="relative min-w-[200px] flex-1">
+          <Search className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
+          <input
+            value={search}
+            onChange={(e) => setSearch(e.target.value)}
+            placeholder="Search dish or NGO..."
+            className="w-full rounded-lg border border-input bg-background py-2 pl-9 pr-3 text-sm"
+          />
+        </div>
+        <input
+          type="date"
+          value={dateFilter}
+          onChange={(e) => setDateFilter(e.target.value)}
+          className="rounded-lg border border-input bg-background px-3 py-2 text-sm"
+        />
+        <select
+          value={categoryFilter}
+          onChange={(e) => setCategoryFilter(e.target.value)}
+          className="rounded-lg border border-input bg-background px-3 py-2 text-sm"
+        >
+          <option value="all">All Categories</option>
+          <option value="Cooked Meals">Cooked Meals</option>
+          <option value="Bakery & Bread">Bakery &amp; Bread</option>
+          <option value="Fresh Produce">Fresh Produce</option>
+          <option value="Dairy & Chilled">Dairy &amp; Chilled</option>
+        </select>
+        <select
+          value={statusFilter}
+          onChange={(e) => setStatusFilter(e.target.value)}
+          className="rounded-lg border border-input bg-background px-3 py-2 text-sm"
+        >
+          <option value="all">All Statuses</option>
+          <option value="delivered">Delivered</option>
+          <option value="picked_up">Picked Up</option>
+          <option value="cancelled">Cancelled</option>
+        </select>
+      </div>
+
+      <DataTable data={filtered} columns={columns} keyExtractor={(r) => r.id} />
     </PageTransition>
   );
 };

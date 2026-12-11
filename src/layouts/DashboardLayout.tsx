@@ -22,6 +22,7 @@ import {
   PanelLeftOpen,
   PlusCircle,
   QrCode,
+  Search,
   Settings,
   ShieldCheck,
   Sun,
@@ -75,8 +76,9 @@ const ROLE_NAV: Record<UserRole, NavItem[]> = {
     { label: 'My Assignments', to: '/volunteer/assignments', icon: ClipboardList },
     { label: 'Active Pickup', to: '/volunteer/active-pickup', icon: QrCode },
     { label: 'Completed Tasks', to: '/volunteer/history', icon: History },
-    { label: 'Contributions', to: '/volunteer/contributions', icon: BarChart3 },
-    { label: 'Profile', to: '/volunteer/profile', icon: UserCheck },
+    { label: 'Contribution History', to: '/volunteer/contributions', icon: BarChart3 },
+    { label: 'Notifications', to: '/volunteer/notifications', icon: Bell },
+    { label: 'My Profile', to: '/volunteer/profile', icon: UserCheck },
     { label: 'Settings', to: '/volunteer/settings', icon: Settings },
   ],
   admin: [
@@ -101,14 +103,17 @@ export const DashboardLayout: React.FC<{ role: UserRole }> = ({ role }) => {
   const [mobileOpen, setMobileOpen] = useState(false);
   const [notifOpen, setNotifOpen] = useState(false);
   const [profileOpen, setProfileOpen] = useState(false);
+  const [globalQuery, setGlobalQuery] = useState('');
 
   const {
     currentUser,
     loginAsDemo,
     logout,
+    updateCurrentUser,
     notifications,
     markNotificationRead,
     markAllNotificationsRead,
+    volunteerTasks,
     theme,
     toggleTheme,
   } = useApp();
@@ -120,6 +125,27 @@ export const DashboardLayout: React.FC<{ role: UserRole }> = ({ role }) => {
   const navItems = ROLE_NAV[role];
   const roleNotifications = notifications.filter((n) => n.role === role || n.role === 'all');
   const unreadCount = roleNotifications.filter((n) => !n.read).length;
+  const activeVolunteerTask = volunteerTasks.find(
+    (t) => t.status !== 'open' && t.status !== 'delivered' && t.status !== 'cancelled'
+  );
+  const todayFormatted = new Date().toLocaleDateString('en-IN', {
+    weekday: 'short',
+    day: 'numeric',
+    month: 'short',
+  });
+
+  const handleGlobalSearch = (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!globalQuery.trim()) return;
+    const destMap: Record<UserRole, string> = {
+      provider: `/provider/listings?q=${encodeURIComponent(globalQuery.trim())}`,
+      ngo: `/ngo/discover?q=${encodeURIComponent(globalQuery.trim())}`,
+      volunteer: `/volunteer/tasks?q=${encodeURIComponent(globalQuery.trim())}`,
+      admin: `/admin/users?q=${encodeURIComponent(globalQuery.trim())}`,
+    };
+    navigate(destMap[role]);
+    setGlobalQuery('');
+  };
 
   const segments = location.pathname.split('/').filter(Boolean);
 
@@ -186,13 +212,37 @@ export const DashboardLayout: React.FC<{ role: UserRole }> = ({ role }) => {
         {renderSidebarLinks()}
 
         {!collapsed && (
-          <div className="border-t border-border p-3">
+          <div className="space-y-2 border-t border-border p-3">
             <div className="rounded-xl bg-mint/50 p-3 text-xs dark:bg-muted">
-              <p className="font-semibold text-forest dark:text-mint capitalize">{role} Portal</p>
+              <div className="flex items-center justify-between gap-2">
+                <p className="font-semibold text-forest dark:text-mint capitalize">{role} Portal</p>
+                {role === 'volunteer' && (
+                  <span className="rounded-full bg-emerald/15 px-2 py-0.5 text-[10px] font-semibold capitalize text-emerald-700 dark:text-emerald-400">
+                    {activeUser.availability || 'available'}
+                  </span>
+                )}
+              </div>
               <p className="mt-0.5 truncate text-muted-foreground">
                 {activeUser.organisationName || activeUser.name}
               </p>
+              {role === 'volunteer' && activeVolunteerTask && (
+                <Link
+                  to="/volunteer/active-pickup"
+                  className="mt-2 inline-flex items-center gap-1 text-[11px] font-semibold text-emerald-700 hover:underline dark:text-emerald-400"
+                >
+                  <span className="h-1.5 w-1.5 rounded-full bg-emerald animate-pulse" />
+                  Active Pickup Ready →
+                </Link>
+              )}
             </div>
+            <button
+              type="button"
+              onClick={handleLogout}
+              className="flex w-full items-center gap-2 rounded-xl px-3 py-2 text-xs font-medium text-muted-foreground transition hover:bg-coral-soft hover:text-coral-dark"
+            >
+              <LogOut className="h-3.5 w-3.5" />
+              Sign Out
+            </button>
           </div>
         )}
       </aside>
@@ -260,6 +310,53 @@ export const DashboardLayout: React.FC<{ role: UserRole }> = ({ role }) => {
           </div>
 
           <div className="flex items-center gap-2.5">
+            <form onSubmit={handleGlobalSearch} className="relative hidden md:block">
+              <Search className="absolute left-2.5 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-muted-foreground" />
+              <input
+                value={globalQuery}
+                onChange={(e) => setGlobalQuery(e.target.value)}
+                placeholder={
+                  role === 'provider'
+                    ? 'Search listings...'
+                    : role === 'volunteer'
+                    ? 'Search tasks...'
+                    : 'Search...'
+                }
+                className="h-9 w-44 rounded-lg border border-border bg-background pl-8 pr-3 text-xs focus:w-56 focus:outline-none focus:ring-2 focus:ring-emerald transition-all"
+              />
+            </form>
+
+            <span className="hidden text-xs font-medium text-muted-foreground xl:inline">
+              {todayFormatted}
+            </span>
+
+            {role === 'provider' && (
+              <Link
+                to="/provider/create"
+                className="hidden items-center gap-1.5 rounded-lg bg-forest px-3 py-1.5 text-xs font-semibold text-ivory transition hover:bg-forest-800 sm:inline-flex"
+              >
+                <PlusCircle className="h-3.5 w-3.5" />
+                New Listing
+              </Link>
+            )}
+
+            {role === 'volunteer' && (
+              <select
+                aria-label="Volunteer availability"
+                value={activeUser.availability || 'available'}
+                onChange={(e) => {
+                  const next = e.target.value as 'available' | 'busy' | 'offline';
+                  updateCurrentUser({ availability: next });
+                  toast({ title: `Availability set to ${next}`, type: 'info' });
+                }}
+                className="h-9 rounded-lg border border-emerald/40 bg-mint/50 px-2.5 text-xs font-semibold text-forest focus:outline-none dark:bg-emerald/20 dark:text-mint"
+              >
+                <option value="available">Available</option>
+                <option value="busy">Busy</option>
+                <option value="offline">Offline</option>
+              </select>
+            )}
+
             <button
               type="button"
               onClick={toggleTheme}
