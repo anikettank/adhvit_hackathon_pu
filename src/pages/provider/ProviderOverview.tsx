@@ -51,7 +51,7 @@ const WEEKLY_TREND = [
   { day: 'Sat', kg: 92 },
   { day: 'Sun', kg: 84 },
 ];
-const PIE_COLORS = ['#123B2A', '#15966A', '#F4B740', '#EA7864'];
+const PIE_COLORS = ['#29505B', '#BC6C29', '#D8E1E3', '#6E8F98'];
 
 export const ProviderOverview: React.FC = () => {
   const { listings, reservations, pickups, currentUser, updateReservationStatus } = useApp();
@@ -165,8 +165,8 @@ export const ProviderOverview: React.FC = () => {
               <AreaChart data={MONTHLY_IMPACT_RECORDS}>
                 <defs>
                   <linearGradient id="provGrad" x1="0" y1="0" x2="0" y2="1">
-                    <stop offset="5%" stopColor="#15966A" stopOpacity={0.35} />
-                    <stop offset="95%" stopColor="#15966A" stopOpacity={0} />
+                    <stop offset="5%" stopColor="#BC6C29" stopOpacity={0.35} />
+                    <stop offset="95%" stopColor="#BC6C29" stopOpacity={0} />
                   </linearGradient>
                 </defs>
                 <CartesianGrid strokeDasharray="3 3" strokeOpacity={0.2} />
@@ -176,7 +176,7 @@ export const ProviderOverview: React.FC = () => {
                 <Area
                   type="monotone"
                   dataKey="foodKg"
-                  stroke="#123B2A"
+                  stroke="#BC6C29"
                   strokeWidth={2.5}
                   fill="url(#provGrad)"
                 />
@@ -195,7 +195,7 @@ export const ProviderOverview: React.FC = () => {
                 <XAxis dataKey="day" fontSize={12} />
                 <YAxis fontSize={12} />
                 <Tooltip />
-                <Bar dataKey="kg" fill="#15966A" radius={[6, 6, 0, 0]} />
+                <Bar dataKey="kg" fill="#29505B" radius={[6, 6, 0, 0]} />
               </BarChart>
             </ResponsiveContainer>
           </div>

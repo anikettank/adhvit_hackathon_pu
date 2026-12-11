@@ -7,7 +7,11 @@ npm-debug.log*
 node_modules
 dist
 dist-ssr
+*.tsbuildinfo
 *.local
+.env
+.env.*
+!.env.example
 
 # Editor
 .vscode/*

@@ -1,17 +1,26 @@
-import React from 'react';
-import { BrowserRouter, Navigate, Route, Routes } from 'react-router-dom';
+/**
+ * Main router for FoodBridge.
+ * Connects public pages, auth screens, and all 4 role dashboards (Provider, NGO, Volunteer, Admin).
+ * Also handles scroll-to-top on route changes and renders the 404 fallback page.
+ */
+import React, { useEffect } from 'react';
+import { BrowserRouter, Route, Routes, useLocation } from 'react-router-dom';
 import { MotionConfig } from 'framer-motion';
 import { AppProvider } from '@/context/AppContext';
 import { ToastProvider } from '@/context/ToastContext';
 import { PublicLayout } from '@/layouts/PublicLayout';
 import { DashboardLayout } from '@/layouts/DashboardLayout';
 import { NotificationsView } from '@/components/common/NotificationsView';
+import { AIChatbot } from '@/components/ai/AIChatbot';
 
 // Public Pages
 import { LandingPage } from '@/pages/public/LandingPage';
 import { AboutPage } from '@/pages/public/AboutPage';
 import { HowItWorksPage } from '@/pages/public/HowItWorksPage';
 import { ContactPage } from '@/pages/public/ContactPage';
+import { NotFoundPage } from '@/pages/public/NotFoundPage';
+import { AccessStatusPage } from '@/pages/public/AccessStatusPage';
+import { GlobalImpactAnalyticsPage } from '@/components/analytics/ImpactAnalyticsModule';
 
 // Auth Pages
 import { LoginPage } from '@/pages/auth/LoginPage';
@@ -59,6 +68,24 @@ import { AdminPickupsPage } from '@/pages/admin/AdminPickupsPage';
 import { AdminComplaintsPage } from '@/pages/admin/AdminComplaintsPage';
 import { AdminAnalyticsPage } from '@/pages/admin/AdminAnalyticsPage';
 import { AdminSettingsPage } from '@/pages/admin/AdminSettingsPage';
+import { AdminVolunteersPage } from '@/pages/admin/AdminVolunteersPage';
+import { AdminFoodSafetyPage } from '@/pages/admin/AdminFoodSafetyPage';
+import { AdminAuditLogsPage } from '@/pages/admin/AdminAuditLogsPage';
+
+const ScrollToTop: React.FC = () => {
+  const { pathname, hash } = useLocation();
+  useEffect(() => {
+    if (hash) {
+      const target = document.getElementById(hash.slice(1));
+      if (target) {
+        target.scrollIntoView({ behavior: 'smooth' });
+        return;
+      }
+    }
+    window.scrollTo({ top: 0, behavior: 'auto' });
+  }, [pathname, hash]);
+  return null;
+};
 
 export function App() {
   return (
@@ -66,6 +93,7 @@ export function App() {
       <AppProvider>
         <ToastProvider>
           <BrowserRouter>
+            <ScrollToTop />
             <Routes>
               {/* Public Website */}
               <Route element={<PublicLayout />}>
@@ -73,6 +101,9 @@ export function App() {
                 <Route path="/about" element={<AboutPage />} />
                 <Route path="/how-it-works" element={<HowItWorksPage />} />
                 <Route path="/contact" element={<ContactPage />} />
+                <Route path="/access/unauthorized" element={<AccessStatusPage variant="unauthorized" />} />
+                <Route path="/access/session-expired" element={<AccessStatusPage variant="session-expired" />} />
+                <Route path="/access/permission-denied" element={<AccessStatusPage variant="permission-denied" />} />
               </Route>
 
               {/* Auth */}
@@ -89,6 +120,7 @@ export function App() {
                 <Route path="pickups" element={<ProviderPickupsPage />} />
                 <Route path="history" element={<ProviderHistoryPage />} />
                 <Route path="analytics" element={<ProviderAnalyticsPage />} />
+                <Route path="impact-report" element={<GlobalImpactAnalyticsPage role="provider" />} />
                 <Route path="notifications" element={<NotificationsView role="provider" />} />
                 <Route path="profile" element={<ProviderProfilePage />} />
                 <Route path="settings" element={<ProviderProfilePage />} />
@@ -105,6 +137,7 @@ export function App() {
                 <Route path="volunteers" element={<NgoVolunteersPage />} />
                 <Route path="received" element={<NgoReceivedPage />} />
                 <Route path="impact" element={<NgoImpactPage />} />
+                <Route path="impact-report" element={<GlobalImpactAnalyticsPage role="ngo" />} />
                 <Route path="notifications" element={<NotificationsView role="ngo" />} />
                 <Route path="profile" element={<NgoProfilePage />} />
                 <Route path="settings" element={<NgoProfilePage />} />
@@ -118,6 +151,7 @@ export function App() {
                 <Route path="active-pickup" element={<VolunteerActivePickupPage />} />
                 <Route path="history" element={<VolunteerHistoryPage />} />
                 <Route path="contributions" element={<VolunteerContributionsPage />} />
+                <Route path="impact-report" element={<GlobalImpactAnalyticsPage role="volunteer" />} />
                 <Route path="notifications" element={<NotificationsView role="volunteer" />} />
                 <Route path="profile" element={<VolunteerProfilePage />} />
                 <Route path="settings" element={<VolunteerSettingsPage />} />
@@ -132,22 +166,25 @@ export function App() {
                   element={<AdminUsersPage defaultRole="provider" title="Food Providers" />}
                 />
                 <Route path="ngos" element={<AdminUsersPage defaultRole="ngo" title="Verified NGOs" />} />
-                <Route
-                  path="volunteers"
-                  element={<AdminUsersPage defaultRole="volunteer" title="Volunteer Fleet" />}
-                />
+                <Route path="volunteers" element={<AdminVolunteersPage />} />
                 <Route path="verification" element={<AdminVerificationPage />} />
                 <Route path="listings" element={<AdminListingsPage />} />
                 <Route path="reservations" element={<AdminPickupsPage />} />
                 <Route path="pickups" element={<AdminPickupsPage />} />
                 <Route path="complaints" element={<AdminComplaintsPage />} />
-                <Route path="analytics" element={<AdminAnalyticsPage />} />
+                <Route path="food-safety" element={<AdminFoodSafetyPage />} />
+                <Route path="analytics" element={<GlobalImpactAnalyticsPage role="admin" />} />
                 <Route path="reports" element={<AdminAnalyticsPage />} />
+                <Route path="audit-logs" element={<AdminAuditLogsPage />} />
+                <Route path="notifications" element={<NotificationsView role="admin" />} />
                 <Route path="settings" element={<AdminSettingsPage />} />
               </Route>
 
-              <Route path="*" element={<Navigate to="/" replace />} />
+              <Route element={<PublicLayout />}>
+                <Route path="*" element={<NotFoundPage />} />
+              </Route>
             </Routes>
+            <AIChatbot />
           </BrowserRouter>
         </ToastProvider>
       </AppProvider>

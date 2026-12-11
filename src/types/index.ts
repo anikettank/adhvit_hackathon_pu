@@ -1,7 +1,7 @@
 export type UserRole = 'provider' | 'ngo' | 'volunteer' | 'admin';
 
 export type AccountStatus = 'active' | 'inactive' | 'pending';
-export type VerificationStatus = 'verified' | 'pending' | 'rejected';
+export type VerificationStatus = 'verified' | 'pending' | 'rejected' | 'suspended';
 
 export interface User {
   id: string;
@@ -208,15 +208,47 @@ export interface Pickup {
   quantityKg: number;
 }
 
+export type NotificationCategory =
+  | 'food_alerts'
+  | 'reservations'
+  | 'pickups'
+  | 'volunteer'
+  | 'organisation'
+  | 'system';
+
 export interface Notification {
   id: string;
   role: UserRole | 'all';
+  category?: NotificationCategory;
   title: string;
   message: string;
+  entityName?: string;
   type: 'info' | 'success' | 'warning' | 'urgent';
   read: boolean;
   createdAt: string;
   link?: string;
+}
+
+export interface NotificationPreferences {
+  foodAlerts: boolean;
+  reservationUpdates: boolean;
+  pickupReminders: boolean;
+  deliveryUpdates: boolean;
+  urgentAlerts: boolean;
+  organisationAnnouncements: boolean;
+  emailEnabled: boolean;
+  pushEnabled: boolean;
+}
+
+export interface AuditLog {
+  id: string;
+  timestamp: string;
+  actorName: string;
+  actorRole: UserRole;
+  action: 'APPROVE' | 'REJECT' | 'SUSPEND' | 'FLAG' | 'RESOLVE' | 'CREATE' | 'UPDATE';
+  entityType: 'Organisation' | 'User' | 'FoodListing' | 'Reservation' | 'Complaint' | 'Settings';
+  entityId: string;
+  description: string;
 }
 
 export interface ImpactRecord {
@@ -232,9 +264,23 @@ export interface Complaint {
   reporterName: string;
   reporterRole: UserRole;
   organisationName: string;
-  category: 'Food Quality' | 'Late Pickup' | 'No Show' | 'Packaging' | 'Platform Issue';
+  category:
+    | 'Unsafe Food'
+    | 'Incorrect Food Information'
+    | 'Fake Organisation'
+    | 'Pickup Issues'
+    | 'Delivery Issues'
+    | 'Volunteer Misconduct'
+    | 'NGO Misconduct'
+    | 'Late Pickup'
+    | 'Packaging'
+    | 'Platform Issue'
+    | 'Other';
+  priority?: 'low' | 'medium' | 'high';
   description: string;
-  status: 'open' | 'investigating' | 'resolved';
+  relatedEntityId?: string;
+  status: 'open' | 'investigating' | 'resolved' | 'rejected';
   createdAt: string;
   resolutionNotes?: string;
+  adminNotes?: string;
 }

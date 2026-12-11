@@ -1,3 +1,8 @@
+/**
+ * Login page rendered at "/login".
+ * Provides email/password validation (React Hook Form + Zod) and 1-click demo login cards
+ * to jump directly into Provider, NGO, Volunteer, or Admin dashboards.
+ */
 import React, { useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { useForm } from 'react-hook-form';
@@ -9,6 +14,7 @@ import { Button } from '@/components/common/Button';
 import { PageTransition } from '@/components/animations/MotionPrimitives';
 import { useApp } from '@/context/AppContext';
 import { useToast } from '@/context/ToastContext';
+import { oauthService } from '@/services/external/oauthService';
 import { UserRole } from '@/types';
 
 const loginSchema = z.object({
@@ -42,12 +48,11 @@ export const LoginPage: React.FC = () => {
   });
 
   const onSubmit = async (data: LoginValues) => {
-    await new Promise((r) => setTimeout(r, 450));
-    const user = loginWithCredentials(data.email);
+    const user = await loginWithCredentials(data.email, undefined, data.password);
     if (user) {
       toast({
         title: `Welcome back, ${user.name}`,
-        description: `Signed in as ${user.role.toUpperCase()} (Demo Session)`,
+        description: `Signed in as ${user.role.toUpperCase()}`,
         type: 'success',
       });
       navigate(`/${user.role}`);
@@ -165,6 +170,23 @@ export const LoginPage: React.FC = () => {
 
             <Button type="submit" size="lg" loading={isSubmitting} className="w-full">
               Sign In
+            </Button>
+
+            <Button
+              type="button"
+              variant="outline"
+              size="lg"
+              className="w-full"
+              onClick={async () => {
+                const res = await oauthService.signInWithGoogle();
+                toast({
+                  title: res.ok ? 'Google OAuth' : 'Google OAuth Setup Needed',
+                  description: res.message,
+                  type: res.ok ? 'info' : 'warning',
+                });
+              }}
+            >
+              Continue with Google (OAuth)
             </Button>
           </form>
 

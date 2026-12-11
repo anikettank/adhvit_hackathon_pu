@@ -184,7 +184,7 @@ export const VolunteerOverview: React.FC = () => {
                 <XAxis dataKey="day" fontSize={12} />
                 <YAxis fontSize={12} />
                 <Tooltip />
-                <Bar dataKey="meals" fill="#15966A" radius={[6, 6, 0, 0]} />
+                <Bar dataKey="meals" fill="#BC6C29" radius={[6, 6, 0, 0]} />
               </BarChart>
             </ResponsiveContainer>
           </div>

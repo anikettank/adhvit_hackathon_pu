@@ -52,14 +52,14 @@ export const PublicNavbar: React.FC = () => {
   return (
     <header
       className={cn(
-        'sticky top-0 z-40 w-full transition-all duration-300',
+        'fixed top-0 z-40 w-full transition-all duration-300',
         scrolled
-          ? 'border-b border-border bg-background/90 backdrop-blur-md shadow-subtle'
-          : 'bg-ivory/80 dark:bg-background/80 backdrop-blur-xs'
+          ? 'border-b border-[#29505B]/15 bg-[#D8E1E3]/90 py-0 backdrop-blur-xl shadow-subtle'
+          : 'bg-[#D8E1E3]/65 py-1.5 backdrop-blur-md'
       )}
     >
-      <div className="mx-auto flex h-16 max-w-7xl items-center justify-between px-4 sm:px-6 lg:px-8">
-        <Logo to="/" />
+      <div className={cn('mx-auto flex max-w-7xl items-center justify-between px-4 transition-all duration-300 sm:px-6 lg:px-8', scrolled ? 'h-14' : 'h-16')}>
+        <Logo to="/" variant="dark" />
 
         <nav className="hidden items-center gap-1 lg:flex" aria-label="Main navigation">
           {NAV_ITEMS.map((item) =>
@@ -68,7 +68,7 @@ export const PublicNavbar: React.FC = () => {
                 key={item.label}
                 type="button"
                 onClick={() => handleNavClick(item.to)}
-                className="rounded-lg px-3 py-2 text-sm font-medium text-charcoal-muted transition-colors hover:bg-mint/50 hover:text-forest dark:text-muted-foreground dark:hover:text-foreground"
+                className="rounded-lg px-3 py-2 text-sm font-medium text-[#29505B]/80 transition-colors hover:bg-[#29505B]/10 hover:text-[#29505B]"
               >
                 {item.label}
               </button>
@@ -81,8 +81,8 @@ export const PublicNavbar: React.FC = () => {
                   cn(
                     'relative rounded-lg px-3 py-2 text-sm font-medium transition-colors',
                     isActive
-                      ? 'text-forest dark:text-mint'
-                      : 'text-charcoal-muted hover:bg-mint/50 hover:text-forest dark:text-muted-foreground dark:hover:text-foreground'
+                      ? 'text-[#BC6C29] font-semibold'
+                      : 'text-[#29505B]/80 hover:bg-[#29505B]/10 hover:text-[#29505B]'
                   )
                 }
               >

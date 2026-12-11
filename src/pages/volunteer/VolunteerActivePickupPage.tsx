@@ -1,3 +1,8 @@
+/**
+ * Mobile-first active delivery execution screen at "/volunteer/active-pickup".
+ * Displays a 6-step progress timeline, route map, kitchen/NGO contact cards,
+ * simulated QR handover scanner, and one-handed delivery confirmation controls.
+ */
 import React, { useState } from 'react';
 import { useNavigate, useSearchParams } from 'react-router-dom';
 import { motion } from 'framer-motion';

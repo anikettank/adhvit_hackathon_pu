@@ -1,5 +1,11 @@
+/**
+ * Route preview map for volunteers, showing the Provider pickup pin (P), NGO delivery pin (N),
+ * and a dashed route line between them using static demo coordinates.
+ * Used in VolunteerTasksPage and VolunteerActivePickupPage.
+ */
 import React, { useEffect, useRef } from 'react';
 import L from 'leaflet';
+import { attachMapResizeObserver, ensureLeafletDefaults } from '@/lib/leafletSetup';
 
 interface VolunteerRouteMapProps {
   pickupLat: number;
@@ -27,6 +33,7 @@ export const VolunteerRouteMap: React.FC<VolunteerRouteMapProps> = ({
 
   useEffect(() => {
     if (!containerRef.current) return;
+    ensureLeafletDefaults();
 
     if (mapRef.current) {
       mapRef.current.remove();
@@ -41,6 +48,8 @@ export const VolunteerRouteMap: React.FC<VolunteerRouteMapProps> = ({
       attribution: '&copy; OpenStreetMap contributors',
     }).addTo(map);
 
+    const detachResize = attachMapResizeObserver(containerRef.current, map);
+
     const makeIcon = (bg: string, text: string) =>
       L.divIcon({
         className: 'vol-route-pin',
@@ -49,10 +58,10 @@ export const VolunteerRouteMap: React.FC<VolunteerRouteMapProps> = ({
         iconAnchor: [15, 15],
       });
 
-    const pMarker = L.marker([pickupLat, pickupLng], { icon: makeIcon('#15966A', 'P') })
+    const pMarker = L.marker([pickupLat, pickupLng], { icon: makeIcon('#BC6C29', 'P') })
       .addTo(map)
       .bindPopup(`<strong>Pickup:</strong> ${providerName}`);
-    const dMarker = L.marker([deliveryLat, deliveryLng], { icon: makeIcon('#123B2A', 'N') })
+    const dMarker = L.marker([deliveryLat, deliveryLng], { icon: makeIcon('#29505B', 'N') })
       .addTo(map)
       .bindPopup(`<strong>NGO:</strong> ${ngoName}`);
 
@@ -61,7 +70,7 @@ export const VolunteerRouteMap: React.FC<VolunteerRouteMapProps> = ({
         [pickupLat, pickupLng],
         [deliveryLat, deliveryLng],
       ],
-      { color: '#15966A', weight: 4, dashArray: '8 6' }
+      { color: '#BC6C29', weight: 4, dashArray: '8 6' }
     ).addTo(map);
 
     const bounds = L.latLngBounds([pickupLat, pickupLng], [deliveryLat, deliveryLng]);
@@ -71,6 +80,7 @@ export const VolunteerRouteMap: React.FC<VolunteerRouteMapProps> = ({
     mapRef.current = map;
 
     return () => {
+      detachResize();
       dMarker.remove();
       map.remove();
       mapRef.current = null;

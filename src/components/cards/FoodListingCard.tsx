@@ -4,6 +4,7 @@ import { FoodListing } from '@/types';
 import { DietaryBadge, StatusBadge } from '@/components/common/Badge';
 import { Button } from '@/components/common/Button';
 import { getRemainingQuantity, getTimeRemainingLabel } from '@/utils/formatters';
+import { createFallbackArtwork } from '@/lib/visuals';
 import { cn } from '@/utils/cn';
 
 interface FoodListingCardProps {
@@ -42,9 +43,12 @@ export const FoodListingCard: React.FC<FoodListingCardProps> = ({
         )}
       >
         <img
-          src={listing.images[0]}
+          src={listing.images[0] || createFallbackArtwork(listing.title)}
           alt={listing.title}
           loading="lazy"
+          onError={(e) => {
+            e.currentTarget.src = createFallbackArtwork(listing.title);
+          }}
           className="h-full w-full object-cover transition-transform duration-500 group-hover:scale-105"
         />
         <div className="absolute inset-0 bg-gradient-to-t from-black/55 via-black/10 to-transparent" />

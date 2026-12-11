@@ -1,3 +1,8 @@
+/**
+ * Shared dashboard shell used by Provider, NGO, Volunteer, and Admin portals.
+ * Renders the collapsible sidebar, mobile drawer, top search bar, notification bell,
+ * role switcher dropdown, and mobile bottom quick-nav.
+ */
 import React, { useState } from 'react';
 import { Link, NavLink, Outlet, useLocation, useNavigate } from 'react-router-dom';
 import { AnimatePresence, motion } from 'framer-motion';
@@ -32,6 +37,7 @@ import {
   X,
 } from 'lucide-react';
 import { Logo } from '@/components/common/Logo';
+import { NotificationBell } from '@/components/notifications/NotificationBell';
 import { useApp } from '@/context/AppContext';
 import { useToast } from '@/context/ToastContext';
 import { UserRole } from '@/types';
@@ -83,17 +89,15 @@ const ROLE_NAV: Record<UserRole, NavItem[]> = {
   ],
   admin: [
     { label: 'Overview', to: '/admin', icon: LayoutDashboard, end: true },
-    { label: 'Users', to: '/admin/users', icon: Users },
-    { label: 'Food Providers', to: '/admin/providers', icon: Building2 },
-    { label: 'NGOs', to: '/admin/ngos', icon: ShieldCheck },
-    { label: 'Volunteers', to: '/admin/volunteers', icon: Truck },
+    { label: 'User Management', to: '/admin/users', icon: Users },
     { label: 'Org Verification', to: '/admin/verification', icon: FileCheck2 },
     { label: 'Food Listings', to: '/admin/listings', icon: Package },
-    { label: 'Reservations', to: '/admin/reservations', icon: ClipboardList },
-    { label: 'Pickup Monitoring', to: '/admin/pickups', icon: Map },
-    { label: 'Complaints', to: '/admin/complaints', icon: AlertTriangle },
+    { label: 'Reservation Monitoring', to: '/admin/reservations', icon: ClipboardList },
+    { label: 'Volunteer Management', to: '/admin/volunteers', icon: Truck },
+    { label: 'Complaint Management', to: '/admin/complaints', icon: AlertTriangle },
+    { label: 'Food Safety Monitoring', to: '/admin/food-safety', icon: ShieldCheck },
     { label: 'Impact Analytics', to: '/admin/analytics', icon: BarChart3 },
-    { label: 'Reports', to: '/admin/reports', icon: History },
+    { label: 'Audit Logs', to: '/admin/audit-logs', icon: History },
     { label: 'Platform Settings', to: '/admin/settings', icon: Settings },
   ],
 };
@@ -366,75 +370,15 @@ export const DashboardLayout: React.FC<{ role: UserRole }> = ({ role }) => {
               {theme === 'light' ? <Moon className="h-4 w-4" /> : <Sun className="h-4 w-4" />}
             </button>
 
-            {/* Notifications Dropdown */}
-            <div className="relative">
-              <button
-                type="button"
-                onClick={() => {
-                  setNotifOpen((v) => !v);
-                  setProfileOpen(false);
-                }}
-                aria-label="Notifications"
-                className="relative flex h-9 w-9 items-center justify-center rounded-lg border border-border bg-background text-muted-foreground hover:text-foreground"
-              >
-                <Bell className="h-4 w-4" />
-                {unreadCount > 0 && (
-                  <span className="absolute -right-1 -top-1 flex h-4 w-4 items-center justify-center rounded-full bg-coral text-[10px] font-bold text-white">
-                    {unreadCount}
-                  </span>
-                )}
-              </button>
-
-              <AnimatePresence>
-                {notifOpen && (
-                  <motion.div
-                    initial={{ opacity: 0, y: 8 }}
-                    animate={{ opacity: 1, y: 0 }}
-                    exit={{ opacity: 0, y: 8 }}
-                    className="absolute right-0 mt-2 w-80 rounded-2xl border border-border bg-card p-3 shadow-elevated"
-                  >
-                    <div className="flex items-center justify-between border-b border-border pb-2">
-                      <span className="text-xs font-bold uppercase tracking-wider">
-                        Notifications
-                      </span>
-                      <button
-                        type="button"
-                        onClick={markAllNotificationsRead}
-                        className="text-xs font-medium text-emerald hover:underline"
-                      >
-                        Mark all read
-                      </button>
-                    </div>
-                    <div className="mt-2 max-h-64 space-y-2 overflow-y-auto">
-                      {roleNotifications.length === 0 ? (
-                        <p className="py-4 text-center text-xs text-muted-foreground">
-                          No notifications yet.
-                        </p>
-                      ) : (
-                        roleNotifications.map((n) => (
-                          <button
-                            key={n.id}
-                            type="button"
-                            onClick={() => {
-                              markNotificationRead(n.id);
-                              setNotifOpen(false);
-                              if (n.link) navigate(n.link);
-                            }}
-                            className={cn(
-                              'w-full rounded-xl p-2.5 text-left transition hover:bg-muted',
-                              !n.read && 'bg-mint/40 dark:bg-emerald/10'
-                            )}
-                          >
-                            <p className="text-xs font-semibold text-foreground">{n.title}</p>
-                            <p className="mt-0.5 text-[11px] text-muted-foreground">{n.message}</p>
-                          </button>
-                        ))
-                      )}
-                    </div>
-                  </motion.div>
-                )}
-              </AnimatePresence>
-            </div>
+            <NotificationBell
+              role={role}
+              open={notifOpen}
+              onToggle={() => {
+                setNotifOpen((v) => !v);
+                setProfileOpen(false);
+              }}
+              onClose={() => setNotifOpen(false)}
+            />
 
             {/* Profile & Demo Role Switcher */}
             <div className="relative">

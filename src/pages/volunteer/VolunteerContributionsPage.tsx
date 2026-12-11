@@ -91,7 +91,7 @@ export const VolunteerContributionsPage: React.FC = () => {
                 <XAxis dataKey="week" fontSize={12} />
                 <YAxis fontSize={12} />
                 <Tooltip />
-                <Bar dataKey="kg" fill="#15966A" radius={[6, 6, 0, 0]} />
+                <Bar dataKey="kg" fill="#BC6C29" radius={[6, 6, 0, 0]} />
               </BarChart>
             </ResponsiveContainer>
           </div>

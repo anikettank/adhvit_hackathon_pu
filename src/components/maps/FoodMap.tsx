@@ -1,6 +1,12 @@
+/**
+ * Interactive OpenStreetMap component powered by Leaflet.
+ * Used on the landing page, NGO map view, and listing detail pages to show food provider pins
+ * and verified NGO shelter pins with clickable reservation popups.
+ */
 import React, { useEffect, useRef } from 'react';
 import L from 'leaflet';
 import { FoodListing, Organisation } from '@/types';
+import { attachMapResizeObserver, ensureLeafletDefaults } from '@/lib/leafletSetup';
 import { getRemainingQuantity, getTimeRemainingLabel } from '@/utils/formatters';
 
 interface FoodMapProps {
@@ -21,6 +27,7 @@ export const FoodMap: React.FC<FoodMapProps> = ({
 
   useEffect(() => {
     if (!containerRef.current || mapRef.current) return;
+    ensureLeafletDefaults();
 
     const map = L.map(containerRef.current, {
       center: [12.96, 77.62],
@@ -32,9 +39,11 @@ export const FoodMap: React.FC<FoodMapProps> = ({
       attribution: '&copy; OpenStreetMap contributors',
     }).addTo(map);
 
+    const detachResize = attachMapResizeObserver(containerRef.current, map);
     mapRef.current = map;
 
     return () => {
+      detachResize();
       map.remove();
       mapRef.current = null;
     };
@@ -57,18 +66,18 @@ export const FoodMap: React.FC<FoodMapProps> = ({
     listings.forEach((listing) => {
       const remaining = getRemainingQuantity(listing.totalQuantityKg, listing.reservedQuantityKg);
       const marker = L.marker([listing.lat, listing.lng], {
-        icon: createIcon('#15966A', 'F'),
+        icon: createIcon('#BC6C29', 'F'),
       }).addTo(layerGroup);
 
       const popupEl = document.createElement('div');
       popupEl.className = 'p-3 bg-white text-slate-900';
       popupEl.innerHTML = `
-        <div style="font-size:11px;font-weight:600;color:#15966A;text-transform:uppercase;">${listing.category}</div>
-        <div style="font-size:14px;font-weight:700;margin-top:2px;color:#123B2A;">${listing.title}</div>
-        <div style="font-size:12px;color:#526057;margin-top:4px;">${listing.providerName}</div>
-        <div style="display:flex;justify-content:space-between;font-size:12px;margin-top:8px;padding-top:8px;border-top:1px solid #eee;">
+        <div style="font-size:11px;font-weight:600;color:#BC6C29;text-transform:uppercase;">${listing.category}</div>
+        <div style="font-size:14px;font-weight:700;margin-top:2px;color:#29505B;">${listing.title}</div>
+        <div style="font-size:12px;color:#4B6168;margin-top:4px;">${listing.providerName}</div>
+        <div style="display:flex;justify-content:space-between;font-size:12px;margin-top:8px;padding-top:8px;border-top:1px solid #D8E1E3;">
           <span><strong>${remaining} kg</strong> left</span>
-          <span style="color:#B87D0B;font-weight:600;">${getTimeRemainingLabel(listing.pickupDeadline)}</span>
+          <span style="color:#BC6C29;font-weight:600;">${getTimeRemainingLabel(listing.pickupDeadline)}</span>
         </div>
       `;
 
@@ -76,7 +85,7 @@ export const FoodMap: React.FC<FoodMapProps> = ({
         const btn = document.createElement('button');
         btn.textContent = 'Reserve Food →';
         btn.style.cssText =
-          'margin-top:10px;width:100%;padding:7px 10px;border-radius:8px;background:#123B2A;color:#FAFAF5;font-size:12px;font-weight:600;cursor:pointer;border:none;';
+          'margin-top:10px;width:100%;padding:7px 10px;border-radius:8px;background:#29505B;color:#D8E1E3;font-size:12px;font-weight:600;cursor:pointer;border:none;';
         btn.onclick = () => onSelectListing(listing.id);
         popupEl.appendChild(btn);
       }
@@ -88,7 +97,7 @@ export const FoodMap: React.FC<FoodMapProps> = ({
       .filter((o) => o.role === 'ngo')
       .forEach((ngo) => {
         const marker = L.marker([ngo.lat, ngo.lng], {
-          icon: createIcon('#123B2A', 'N'),
+          icon: createIcon('#29505B', 'N'),
         }).addTo(layerGroup);
 
         marker.bindPopup(`

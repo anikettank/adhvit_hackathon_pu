@@ -1,3 +1,8 @@
+/**
+ * 3-step registration page rendered at "/register".
+ * Lets users pick a role (Food Provider, NGO, or Volunteer), fill role-specific details,
+ * set a password, and accept food safety terms.
+ */
 import React, { useState } from 'react';
 import { Link, useNavigate, useSearchParams } from 'react-router-dom';
 import { AnimatePresence, motion } from 'framer-motion';
@@ -83,7 +88,7 @@ export const RegisterPage: React.FC = () => {
     setStep((s) => Math.min(3, s + 1));
   };
 
-  const handleFinish = (e: React.FormEvent) => {
+  const handleFinish = async (e: React.FormEvent) => {
     e.preventDefault();
     if (form.password.length < 6) {
       setError('Password must be at least 6 characters.');
@@ -94,19 +99,20 @@ export const RegisterPage: React.FC = () => {
       return;
     }
 
-    registerDemoUser({
+    const res = await registerDemoUser({
       name: form.name,
       email: form.email,
       phone: form.phone,
       role,
       location: form.location,
       organisationName: role === 'volunteer' ? undefined : form.organisationName,
+      password: form.password,
     });
 
     toast({
-      title: 'Registration complete (Demo)',
-      description: `Welcome to FoodBridge! Redirecting to your ${role} dashboard.`,
-      type: 'success',
+      title: res.error ? 'Registered locally (Supabase check)' : 'Registration complete',
+      description: res.error || `Welcome to FoodBridge! Redirecting to your ${role} dashboard.`,
+      type: res.error ? 'warning' : 'success',
     });
     navigate(`/${role}`);
   };

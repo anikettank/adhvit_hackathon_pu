@@ -1,8 +1,10 @@
 import React, { createContext, useContext, useEffect, useState } from 'react';
 import {
+  AuditLog,
   Complaint,
   FoodListing,
   Notification,
+  NotificationPreferences,
   Organisation,
   Pickup,
   Reservation,
@@ -16,14 +18,17 @@ import { DEMO_USERS, INITIAL_USERS } from '@/data/mock/users';
 import { INITIAL_ORGANISATIONS } from '@/data/mock/organisations';
 import { INITIAL_LISTINGS } from '@/data/mock/listings';
 import {
+  INITIAL_AUDIT_LOGS,
   INITIAL_COMPLAINTS,
   INITIAL_NOTIFICATIONS,
   INITIAL_PICKUPS,
   INITIAL_RESERVATIONS,
   INITIAL_VOLUNTEER_TASKS,
 } from '@/data/mock/reservations';
+import { isSupabaseConfigured, supabase } from '@/lib/supabase';
+import { insertListingToSupabase, isUuid, mapDbListingToFrontend } from '@/lib/supabaseSync';
 
-const STORAGE_KEY = 'foodbridge_demo_state_v1';
+const STORAGE_KEY = 'foodbridge_demo_state_v3';
 
 interface AppState {
   currentUser: User | null;
@@ -35,9 +40,23 @@ interface AppState {
   pickups: Pickup[];
   notifications: Notification[];
   complaints: Complaint[];
+  auditLogs: AuditLog[];
+  notificationPreferences: NotificationPreferences;
+  dismissedAlertIds: string[];
   savedListingIds: string[];
   theme: 'light' | 'dark';
 }
+
+const DEFAULT_PREFS: NotificationPreferences = {
+  foodAlerts: true,
+  reservationUpdates: true,
+  pickupReminders: true,
+  deliveryUpdates: true,
+  urgentAlerts: true,
+  organisationAnnouncements: true,
+  emailEnabled: true,
+  pushEnabled: false,
+};
 
 const defaultState: AppState = {
   currentUser: null,
@@ -49,6 +68,9 @@ const defaultState: AppState = {
   pickups: INITIAL_PICKUPS,
   notifications: INITIAL_NOTIFICATIONS,
   complaints: INITIAL_COMPLAINTS,
+  auditLogs: INITIAL_AUDIT_LOGS,
+  notificationPreferences: DEFAULT_PREFS,
+  dismissedAlertIds: [],
   savedListingIds: ['lst-101', 'lst-102'],
   theme: 'light',
 };
@@ -66,7 +88,7 @@ function loadInitialState(): AppState {
 
 interface AppContextValue extends AppState {
   loginAsDemo: (role: UserRole) => User;
-  loginWithCredentials: (email: string, role?: UserRole) => User | null;
+  loginWithCredentials: (email: string, role?: UserRole, password?: string) => Promise<User | null>;
   registerDemoUser: (payload: {
     name: string;
     email: string;
@@ -74,7 +96,8 @@ interface AppContextValue extends AppState {
     role: UserRole;
     location: string;
     organisationName?: string;
-  }) => User;
+    password?: string;
+  }) => Promise<{ user: User; error?: string }>;
   logout: () => void;
   updateCurrentUser: (updates: Partial<User>) => void;
   toggleTheme: () => void;
@@ -94,11 +117,20 @@ interface AppContextValue extends AppState {
   acceptVolunteerTask: (taskId: string) => boolean;
   advanceVolunteerTask: (taskId: string, qrVerified?: boolean) => void;
   setVolunteerTaskStatus: (taskId: string, status: VolunteerTaskStatus, qrVerified?: boolean) => void;
-  verifyOrganisation: (orgId: string, decision: 'verified' | 'rejected', reason?: string) => void;
+  verifyOrganisation: (
+    orgId: string,
+    decision: 'verified' | 'rejected' | 'suspended' | 'pending',
+    reason?: string
+  ) => void;
   toggleUserStatus: (userId: string) => void;
   updateComplaint: (id: string, status: Complaint['status'], resolutionNotes?: string) => void;
   markNotificationRead: (id: string) => void;
   markAllNotificationsRead: () => void;
+  deleteNotification: (id: string) => void;
+  dismissUrgentAlert: (listingId: string) => void;
+  updateNotificationPreferences: (prefs: Partial<NotificationPreferences>) => void;
+  resetNotificationPreferences: () => void;
+  addAuditLog: (log: Omit<AuditLog, 'id' | 'timestamp'>) => void;
   resetDemoData: () => void;
 }
 
@@ -124,13 +156,108 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
     }
   }, [state.theme]);
 
+  // Hydrate from Supabase when configured and authenticated
+  useEffect(() => {
+    if (!isSupabaseConfigured || !supabase) return;
+    let cancelled = false;
+
+    const hydrateFromSupabase = async () => {
+      const { data: sessionData } = await supabase!.auth.getSession();
+      const session = sessionData.session;
+      if (!session || cancelled) return;
+
+      const { data: profile } = await supabase!
+        .from('profiles')
+        .select('*')
+        .eq('id', session.user.id)
+        .maybeSingle();
+
+      const { data: org } = await supabase!
+        .from('organisations')
+        .select('*')
+        .eq('owner_id', session.user.id)
+        .maybeSingle();
+
+      const { data: dbListings } = await supabase!
+        .from('food_listings')
+        .select('*, organisations(organisation_name)')
+        .order('created_at', { ascending: false });
+
+      if (cancelled) return;
+
+      setState((prev) => ({
+        ...prev,
+        currentUser: profile
+          ? {
+              id: profile.id,
+              name: profile.full_name,
+              email: profile.email,
+              phone: profile.phone || '',
+              role: profile.role,
+              organisationId: org?.id,
+              organisationName: org?.organisation_name,
+              location: org?.city || 'Bengaluru',
+              status: profile.account_status === 'suspended' ? 'inactive' : 'active',
+              verificationStatus: org?.verification_status || 'verified',
+              joinedAt: profile.created_at?.split('T')[0] || '2026-12-12',
+            }
+          : prev.currentUser,
+        listings:
+          dbListings && dbListings.length > 0
+            ? dbListings.map((row) => mapDbListingToFrontend(row as Record<string, unknown>))
+            : prev.listings,
+      }));
+    };
+
+    void hydrateFromSupabase();
+    return () => {
+      cancelled = true;
+    };
+  }, []);
+
   const loginAsDemo = (role: UserRole): User => {
     const user = DEMO_USERS[role];
     setState((prev) => ({ ...prev, currentUser: user }));
     return user;
   };
 
-  const loginWithCredentials = (email: string, role?: UserRole): User | null => {
+  const loginWithCredentials = async (
+    email: string,
+    role?: UserRole,
+    password?: string
+  ): Promise<User | null> => {
+    if (isSupabaseConfigured && supabase && password) {
+      const { data, error } = await supabase.auth.signInWithPassword({ email, password });
+      if (!error && data.user) {
+        const { data: profile } = await supabase
+          .from('profiles')
+          .select('*')
+          .eq('id', data.user.id)
+          .maybeSingle();
+        const { data: org } = await supabase
+          .from('organisations')
+          .select('*')
+          .eq('owner_id', data.user.id)
+          .maybeSingle();
+
+        const liveUser: User = {
+          id: data.user.id,
+          name: profile?.full_name || email.split('@')[0],
+          email,
+          phone: profile?.phone || '',
+          role: (profile?.role as UserRole) || role || 'provider',
+          organisationId: org?.id,
+          organisationName: org?.organisation_name,
+          location: org?.city || 'Bengaluru',
+          status: 'active',
+          verificationStatus: org?.verification_status || 'verified',
+          joinedAt: new Date().toISOString().split('T')[0],
+        };
+        setState((prev) => ({ ...prev, currentUser: liveUser }));
+        return liveUser;
+      }
+    }
+
     const existing = state.users.find((u) => u.email.toLowerCase() === email.toLowerCase());
     if (existing) {
       setState((prev) => ({ ...prev, currentUser: existing }));
@@ -142,14 +269,69 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
     return sessionUser;
   };
 
-  const registerDemoUser: AppContextValue['registerDemoUser'] = (payload) => {
+  const registerDemoUser: AppContextValue['registerDemoUser'] = async (payload) => {
+    let userId = `usr-${Date.now()}`;
+    let orgId: string | undefined;
+    let authError: string | undefined;
+
+    if (isSupabaseConfigured && supabase && payload.password) {
+      const safeRole = payload.role === 'admin' ? 'provider' : payload.role;
+      const { data, error } = await supabase.auth.signUp({
+        email: payload.email,
+        password: payload.password,
+        options: {
+          data: { full_name: payload.name, phone: payload.phone, role: safeRole },
+        },
+      });
+
+      if (error) {
+        authError = error.message;
+      } else if (data.user) {
+        userId = data.user.id;
+        await supabase.from('profiles').upsert({
+          id: userId,
+          full_name: payload.name,
+          email: payload.email,
+          phone: payload.phone,
+          role: safeRole,
+          account_status: 'active',
+        });
+
+        if (safeRole === 'provider' || safeRole === 'ngo') {
+          const { data: orgRow } = await supabase
+            .from('organisations')
+            .insert({
+              owner_id: userId,
+              organisation_name: payload.organisationName || `${payload.name} Org`,
+              organisation_type: safeRole === 'provider' ? 'restaurant' : 'ngo',
+              email: payload.email,
+              phone: payload.phone,
+              address: payload.location,
+              city: payload.location,
+              verification_status: 'pending',
+            })
+            .select('id')
+            .maybeSingle();
+          orgId = orgRow?.id;
+        } else if (safeRole === 'volunteer') {
+          await supabase.from('volunteers').insert({
+            user_id: userId,
+            phone: payload.phone,
+            availability_status: 'available',
+            service_area: payload.location,
+          });
+        }
+      }
+    }
+
     const newUser: User = {
-      id: `usr-${Date.now()}`,
+      id: userId,
       name: payload.name,
       email: payload.email,
       phone: payload.phone,
       role: payload.role,
       location: payload.location,
+      organisationId: orgId,
       organisationName: payload.organisationName,
       status: 'active',
       verificationStatus: payload.role === 'volunteer' ? 'verified' : 'pending',
@@ -163,10 +345,15 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
       users: [newUser, ...prev.users],
       currentUser: newUser,
     }));
-    return newUser;
+    return { user: newUser, error: authError };
   };
 
-  const logout = () => setState((prev) => ({ ...prev, currentUser: null }));
+  const logout = () => {
+    if (isSupabaseConfigured && supabase) {
+      void supabase.auth.signOut();
+    }
+    setState((prev) => ({ ...prev, currentUser: null }));
+  };
 
   const updateCurrentUser = (updates: Partial<User>) => {
     setState((prev) => {
@@ -220,6 +407,34 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
         ...prev.notifications,
       ],
     }));
+
+    // Sync to Supabase food_listings when authenticated
+    void insertListingToSupabase(
+      newListing,
+      state.currentUser
+        ? {
+            name: state.currentUser.name,
+            email: state.currentUser.email,
+            phone: state.currentUser.phone,
+          }
+        : undefined
+    ).then((res) => {
+      if (res.id) {
+        setState((prev) => ({
+          ...prev,
+          currentUser:
+            prev.currentUser && res.orgId
+              ? { ...prev.currentUser, organisationId: res.orgId }
+              : prev.currentUser,
+          listings: prev.listings.map((l) =>
+            l.id === newListing.id
+              ? { ...l, id: res.id!, providerId: res.orgId || l.providerId }
+              : l
+          ),
+        }));
+      }
+    });
+
     return newListing;
   };
 
@@ -253,6 +468,9 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
       ...prev,
       listings: prev.listings.filter((l) => l.id !== id),
     }));
+    if (isSupabaseConfigured && supabase && isUuid(id)) {
+      void supabase.from('food_listings').delete().eq('id', id);
+    }
   };
 
   const createReservation: AppContextValue['createReservation'] = ({
@@ -354,6 +572,16 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
         ...prev.notifications,
       ],
     }));
+
+    if (isSupabaseConfigured && supabase && isUuid(listing.id) && isUuid(ngoId)) {
+      void supabase.rpc('create_food_reservation', {
+        p_listing_id: listing.id,
+        p_ngo_id: ngoId,
+        p_reserved_quantity: reservedQuantityKg,
+        p_requested_pickup_time: intendedCollectionTime,
+        p_special_instructions: specialInstructions || null,
+      });
+    }
 
     return newReservation;
   };
@@ -510,7 +738,17 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
     setVolunteerTaskStatus(taskId, nextStatus, qrVerified);
   };
 
-  const verifyOrganisation = (orgId: string, decision: 'verified' | 'rejected', reason?: string) => {
+  const verifyOrganisation = (
+    orgId: string,
+    decision: 'verified' | 'rejected' | 'suspended' | 'pending',
+    reason?: string
+  ) => {
+    if (isSupabaseConfigured && supabase && isUuid(orgId)) {
+      void supabase
+        .from('organisations')
+        .update({ verification_status: decision })
+        .eq('id', orgId);
+    }
     setState((prev) => ({
       ...prev,
       organisations: prev.organisations.map((o) =>
@@ -518,10 +756,24 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
           ? {
               ...o,
               verificationStatus: decision,
-              rejectionReason: decision === 'rejected' ? reason : undefined,
+              rejectionReason: decision === 'rejected' || decision === 'suspended' ? reason : undefined,
             }
           : o
       ),
+      auditLogs: [
+        {
+          id: `log-${Date.now()}`,
+          timestamp: new Date().toISOString(),
+          actorName: prev.currentUser?.name || 'Dr. Kavita Rao',
+          actorRole: prev.currentUser?.role || 'admin',
+          action:
+            decision === 'verified' ? 'APPROVE' : decision === 'suspended' ? 'SUSPEND' : 'REJECT',
+          entityType: 'Organisation',
+          entityId: orgId,
+          description: `Organisation ${orgId} marked ${decision}${reason ? `: ${reason}` : ''}`,
+        },
+        ...prev.auditLogs,
+      ],
     }));
   };
 
@@ -531,6 +783,19 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
       users: prev.users.map((u) =>
         u.id === userId ? { ...u, status: u.status === 'active' ? 'inactive' : 'active' } : u
       ),
+      auditLogs: [
+        {
+          id: `log-${Date.now()}`,
+          timestamp: new Date().toISOString(),
+          actorName: prev.currentUser?.name || 'Dr. Kavita Rao',
+          actorRole: prev.currentUser?.role || 'admin',
+          action: 'UPDATE',
+          entityType: 'User',
+          entityId: userId,
+          description: `Toggled account active/suspended status for user ${userId}`,
+        },
+        ...prev.auditLogs,
+      ],
     }));
   };
 
@@ -540,6 +805,19 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
       complaints: prev.complaints.map((c) =>
         c.id === id ? { ...c, status, resolutionNotes: resolutionNotes ?? c.resolutionNotes } : c
       ),
+      auditLogs: [
+        {
+          id: `log-${Date.now()}`,
+          timestamp: new Date().toISOString(),
+          actorName: prev.currentUser?.name || 'Dr. Kavita Rao',
+          actorRole: prev.currentUser?.role || 'admin',
+          action: status === 'resolved' ? 'RESOLVE' : 'UPDATE',
+          entityType: 'Complaint',
+          entityId: id,
+          description: `Updated complaint ${id} to ${status}`,
+        },
+        ...prev.auditLogs,
+      ],
     }));
   };
 
@@ -554,6 +832,48 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
     setState((prev) => ({
       ...prev,
       notifications: prev.notifications.map((n) => ({ ...n, read: true })),
+    }));
+  };
+
+  const deleteNotification = (id: string) => {
+    setState((prev) => ({
+      ...prev,
+      notifications: prev.notifications.filter((n) => n.id !== id),
+    }));
+  };
+
+  const dismissUrgentAlert = (listingId: string) => {
+    setState((prev) => ({
+      ...prev,
+      dismissedAlertIds: [...prev.dismissedAlertIds, listingId],
+    }));
+  };
+
+  const updateNotificationPreferences = (prefs: Partial<NotificationPreferences>) => {
+    setState((prev) => ({
+      ...prev,
+      notificationPreferences: { ...prev.notificationPreferences, ...prefs },
+    }));
+  };
+
+  const resetNotificationPreferences = () => {
+    setState((prev) => ({
+      ...prev,
+      notificationPreferences: DEFAULT_PREFS,
+    }));
+  };
+
+  const addAuditLog: AppContextValue['addAuditLog'] = (log) => {
+    setState((prev) => ({
+      ...prev,
+      auditLogs: [
+        {
+          ...log,
+          id: `log-${Date.now()}`,
+          timestamp: new Date().toISOString(),
+        },
+        ...prev.auditLogs,
+      ],
     }));
   };
 
@@ -587,6 +907,11 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
         updateComplaint,
         markNotificationRead,
         markAllNotificationsRead,
+        deleteNotification,
+        dismissUrgentAlert,
+        updateNotificationPreferences,
+        resetNotificationPreferences,
+        addAuditLog,
         resetDemoData,
       }}
     >

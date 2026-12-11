@@ -5,7 +5,7 @@ import { Logo } from '@/components/common/Logo';
 
 export const PublicFooter: React.FC = () => {
   return (
-    <footer className="border-t border-border bg-forest-950 text-ivory">
+    <footer className="border-t border-[#29505B]/20 bg-[#29505B] text-[#D8E1E3]">
       <div className="mx-auto max-w-7xl px-4 py-14 sm:px-6 lg:px-8">
         <div className="grid gap-10 md:grid-cols-2 lg:grid-cols-4">
           <div className="space-y-4">

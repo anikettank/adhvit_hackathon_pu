@@ -1,3 +1,8 @@
+/**
+ * 5-step Food Listing creation & editing wizard at "/provider/create".
+ * Guides providers through Basic Info, Quantity, Preparation, Food Safety declarations, and Pickup,
+ * alongside a simulated AI Listing Assistant sidebar and preview/publish modals.
+ */
 import React, { useEffect, useState } from 'react';
 import { useNavigate, useSearchParams } from 'react-router-dom';
 import { AnimatePresence, motion } from 'framer-motion';
@@ -17,6 +22,8 @@ import { Button } from '@/components/common/Button';
 import { PageTransition } from '@/components/animations/MotionPrimitives';
 import { useApp } from '@/context/AppContext';
 import { useToast } from '@/context/ToastContext';
+import { cloudinaryService } from '@/services/external/cloudinaryService';
+import { mapService, GeocodedLocation } from '@/services/external/mapService';
 import { DietaryType, FoodCategory } from '@/types';
 import { cn } from '@/utils/cn';
 
@@ -122,6 +129,12 @@ export const CreateListingPage: React.FC = () => {
   );
 
   const [aiGenerating, setAiGenerating] = useState(false);
+  const [uploadProgress, setUploadProgress] = useState<number | null>(null);
+  const [geoResults, setGeoResults] = useState<GeocodedLocation[]>([]);
+  const [selectedCoords, setSelectedCoords] = useState<{ lat: number; lng: number }>({
+    lat: existing?.lat || 12.9784,
+    lng: existing?.lng || 77.6408,
+  });
   const [previewOpen, setPreviewOpen] = useState(false);
   const [publishedSuccess, setPublishedSuccess] = useState(false);
 
@@ -129,21 +142,55 @@ export const CreateListingPage: React.FC = () => {
     if (existing) {
       setTitle(existing.title);
       setDescription(existing.description);
+      return;
     }
-  }, [existing]);
+    try {
+      const rawDraft = sessionStorage.getItem('foodbridge_ai_listing_draft');
+      if (rawDraft) {
+        const draft = JSON.parse(rawDraft);
+        if (draft.title) setTitle(draft.title);
+        if (draft.description) setDescription(draft.description);
+        if (draft.category) setCategory(draft.category);
+        if (draft.dietaryType) setDietaryType(draft.dietaryType);
+        if (draft.totalQuantityKg) setTotalQuantityKg(Number(draft.totalQuantityKg));
+        if (draft.portions) setPortions(Number(draft.portions));
+        if (draft.pickupDeadlineHours) setPickupDeadlineHours(Number(draft.pickupDeadlineHours));
+        sessionStorage.removeItem('foodbridge_ai_listing_draft');
+        toast({
+          title: 'AI draft loaded into form',
+          description: 'Review all details and complete food safety declarations.',
+          type: 'info',
+        });
+      }
+    } catch {
+      // ignore storage errors
+    }
+  }, [existing, toast]);
 
-  const handleImageUpload = (e: React.ChangeEvent<HTMLInputElement>) => {
+  const handleImageUpload = async (e: React.ChangeEvent<HTMLInputElement>) => {
     const files = Array.from(e.target.files || []);
-    files.forEach((file) => {
-      const reader = new FileReader();
-      reader.onload = () => {
-        if (typeof reader.result === 'string') {
-          setImages((prev) => [...prev, reader.result as string]);
-          toast({ title: 'Image added to gallery', type: 'info' });
-        }
-      };
-      reader.readAsDataURL(file);
-    });
+    for (const file of files) {
+      try {
+        setUploadProgress(5);
+        const result = await cloudinaryService.uploadImage(file, (pct) => setUploadProgress(pct));
+        setImages((prev) => [...prev, result.url]);
+        toast({
+          title:
+            result.source === 'cloudinary'
+              ? 'Uploaded to Cloudinary'
+              : 'Local preview added (Cloudinary env not set)',
+          type: 'success',
+        });
+      } catch (err) {
+        toast({
+          title: 'Image upload failed',
+          description: (err as Error).message,
+          type: 'error',
+        });
+      } finally {
+        setUploadProgress(null);
+      }
+    }
   };
 
   const handleRunAiAssistant = () => {
@@ -224,8 +271,8 @@ export const CreateListingPage: React.FC = () => {
       pickupStartTime: new Date().toISOString(),
       pickupDeadline: new Date(Date.now() + pickupDeadlineHours * 3600 * 1000).toISOString(),
       pickupAddress,
-      lat: 12.9784 + (Math.random() - 0.5) * 0.01,
-      lng: 77.6408 + (Math.random() - 0.5) * 0.01,
+      lat: selectedCoords.lat,
+      lng: selectedCoords.lng,
       distanceKm: 2.4,
       storageConditions: `${storageConditions} (${storageInstructions})`,
       packagingCondition: packagingCondition,
@@ -668,27 +715,76 @@ export const CreateListingPage: React.FC = () => {
                       <label className="text-xs font-semibold uppercase text-muted-foreground">
                         Pickup Address
                       </label>
-                      <input
-                        value={pickupAddress}
-                        onChange={(e) => setPickupAddress(e.target.value)}
-                        className="mt-1.5 w-full rounded-lg border border-input bg-background px-3.5 py-2.5 text-sm"
-                      />
+                      <div className="mt-1.5 flex gap-2">
+                        <input
+                          value={pickupAddress}
+                          onChange={(e) => setPickupAddress(e.target.value)}
+                          className="flex-1 rounded-lg border border-input bg-background px-3.5 py-2.5 text-sm"
+                        />
+                        <Button
+                          type="button"
+                          variant="outline"
+                          size="sm"
+                          onClick={async () => {
+                            const results = await mapService.searchAddress(pickupAddress);
+                            setGeoResults(results);
+                            if (results.length === 0) {
+                              toast({ title: 'No matching OpenStreetMap addresses found', type: 'info' });
+                            }
+                          }}
+                        >
+                          Search
+                        </Button>
+                      </div>
+                      {geoResults.length > 0 && (
+                        <div className="mt-1.5 max-h-32 overflow-y-auto rounded-lg border border-border bg-card p-1 text-xs">
+                          {geoResults.map((g) => (
+                            <button
+                              key={g.displayName}
+                              type="button"
+                              onClick={() => {
+                                setPickupAddress(g.displayName);
+                                setSelectedCoords({ lat: g.lat, lng: g.lng });
+                                setGeoResults([]);
+                              }}
+                              className="block w-full rounded px-2 py-1 text-left hover:bg-muted"
+                            >
+                              {g.displayName}
+                            </button>
+                          ))}
+                        </div>
+                      )}
                     </div>
                     <div>
                       <label className="text-xs font-semibold uppercase text-muted-foreground">
-                        Location Pin (Demo)
+                        Coordinates / Browser Geolocation
                       </label>
-                      <div className="mt-1.5 flex items-center gap-2 rounded-lg border border-input bg-background px-3 py-2.5 text-xs">
-                        <MapPin className="h-4 w-4 text-emerald" />
-                        <select
-                          value={zonePreset}
-                          onChange={(e) => setZonePreset(e.target.value)}
-                          className="flex-1 bg-transparent focus:outline-none"
+                      <div className="mt-1.5 flex items-center justify-between gap-2 rounded-lg border border-input bg-background px-3 py-2 text-xs">
+                        <span className="inline-flex items-center gap-1.5 truncate">
+                          <MapPin className="h-4 w-4 shrink-0 text-emerald" />
+                          {selectedCoords.lat.toFixed(4)}, {selectedCoords.lng.toFixed(4)}
+                        </span>
+                        <Button
+                          type="button"
+                          size="sm"
+                          variant="secondary"
+                          onClick={async () => {
+                            try {
+                              const pos = await mapService.getCurrentPosition();
+                              setSelectedCoords(pos);
+                              setZonePreset(`${pos.lat}, ${pos.lng}`);
+                              toast({ title: 'Current location captured', type: 'success' });
+                            } catch (err) {
+                              toast({
+                                title: 'Geolocation unavailable',
+                                description: (err as Error).message,
+                                type: 'warning',
+                              });
+                            }
+                          }}
                         >
-                          <option>Indiranagar (12.9784, 77.6408)</option>
-                          <option>MG Road (12.9756, 77.6066)</option>
-                          <option>Bellandur (12.9279, 77.6762)</option>
-                        </select>
+                          Use My Location
+                        </Button>
                       </div>
                     </div>
                   </div>
@@ -766,7 +862,7 @@ export const CreateListingPage: React.FC = () => {
 
             <label className="mt-3 flex cursor-pointer items-center justify-center gap-2 rounded-xl border border-dashed border-border bg-background px-3 py-2.5 text-xs font-medium text-foreground hover:border-emerald">
               <ImagePlus className="h-4 w-4 text-emerald" />
-              Upload Food Photo
+              {uploadProgress !== null ? `Uploading (${uploadProgress}%)...` : 'Upload Food Photo'}
               <input type="file" accept="image/*" onChange={handleImageUpload} className="hidden" />
             </label>
 

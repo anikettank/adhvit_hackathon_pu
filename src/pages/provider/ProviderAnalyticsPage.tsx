@@ -45,7 +45,7 @@ const ACTIVE_DAYS = [
   { day: 'Sun', kg: 94 },
 ];
 
-const COLORS = ['#123B2A', '#15966A', '#F4B740', '#EA7864'];
+const COLORS = ['#29505B', '#BC6C29', '#D8E1E3', '#6E8F98'];
 
 export const ProviderAnalyticsPage: React.FC = () => {
   const [range, setRange] = useState<DateRange>('year');

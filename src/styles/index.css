@@ -6,44 +6,44 @@
 
 @layer base {
   :root {
-    --background: 60 33% 98%;
-    --foreground: 140 12% 14%;
+    --background: 190 16% 87%;
+    --foreground: 194 38% 18%;
     --card: 0 0% 100%;
-    --card-foreground: 140 12% 14%;
-    --primary: 155 53% 15%;
-    --primary-foreground: 60 33% 98%;
-    --secondary: 49 28% 92%;
-    --secondary-foreground: 140 12% 14%;
-    --muted: 49 22% 93%;
-    --muted-foreground: 142 8% 38%;
-    --accent: 149 52% 91%;
-    --accent-foreground: 155 53% 15%;
-    --destructive: 9 76% 65%;
+    --card-foreground: 194 38% 18%;
+    --primary: 194 38% 26%;
+    --primary-foreground: 0 0% 100%;
+    --secondary: 190 18% 93%;
+    --secondary-foreground: 194 38% 18%;
+    --muted: 190 15% 82%;
+    --muted-foreground: 194 22% 36%;
+    --accent: 27 64% 45%;
+    --accent-foreground: 0 0% 100%;
+    --destructive: 27 64% 45%;
     --destructive-foreground: 0 0% 100%;
-    --border: 48 16% 87%;
-    --input: 48 16% 84%;
-    --ring: 160 75% 34%;
+    --border: 194 18% 76%;
+    --input: 194 18% 76%;
+    --ring: 27 64% 45%;
     --radius: 0.75rem;
   }
 
   .dark {
-    --background: 152 24% 8%;
-    --foreground: 60 20% 95%;
-    --card: 152 20% 11%;
-    --card-foreground: 60 20% 95%;
-    --primary: 160 75% 34%;
+    --background: 194 40% 10%;
+    --foreground: 190 16% 87%;
+    --card: 194 38% 14%;
+    --card-foreground: 190 16% 87%;
+    --primary: 27 64% 45%;
     --primary-foreground: 0 0% 100%;
-    --secondary: 152 16% 16%;
-    --secondary-foreground: 60 20% 95%;
-    --muted: 152 16% 16%;
-    --muted-foreground: 145 10% 65%;
-    --accent: 155 35% 18%;
-    --accent-foreground: 149 52% 91%;
-    --destructive: 9 72% 56%;
+    --secondary: 194 38% 20%;
+    --secondary-foreground: 190 16% 87%;
+    --muted: 194 32% 18%;
+    --muted-foreground: 190 14% 68%;
+    --accent: 194 38% 26%;
+    --accent-foreground: 190 16% 87%;
+    --destructive: 27 64% 45%;
     --destructive-foreground: 0 0% 100%;
-    --border: 152 15% 20%;
-    --input: 152 15% 22%;
-    --ring: 160 75% 38%;
+    --border: 194 28% 24%;
+    --input: 194 28% 26%;
+    --ring: 27 64% 45%;
   }
 
   * {
@@ -51,7 +51,6 @@
   }
 
   html {
-    scroll-behavior: smooth;
     font-family: 'Inter', system-ui, sans-serif;
   }
 
@@ -61,13 +60,33 @@
   }
 
   h1, h2, h3, h4, h5, h6 {
-    font-family: 'Plus Jakarta Sans', 'Inter', system-ui, sans-serif;
-    letter-spacing: -0.02em;
+    font-family: 'Space Grotesk', 'Plus Jakarta Sans', 'Inter', system-ui, sans-serif;
+    letter-spacing: -0.025em;
   }
 
   :focus-visible {
-    @apply outline-none ring-2 ring-emerald-500 ring-offset-2 ring-offset-background;
+    @apply outline-none ring-2 ring-[#BC6C29] ring-offset-2 ring-offset-background;
   }
+}
+
+/* Light #D8E1E3 Glassmorphism & Brand Gradients */
+.glass-surface {
+  background: rgba(255, 255, 255, 0.78);
+  backdrop-filter: blur(18px);
+  -webkit-backdrop-filter: blur(18px);
+  border: 1px solid rgba(41, 80, 91, 0.14);
+}
+
+.gradient-brand-text {
+  background: linear-gradient(120deg, #BC6C29 0%, #29505B 100%);
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+}
+
+.grain-overlay {
+  background-image: radial-gradient(rgba(41, 80, 91, 0.08) 1px, transparent 0);
+  background-size: 22px 22px;
 }
 
 /* Custom subtle scrollbar */
@@ -81,12 +100,12 @@
 }
 
 ::-webkit-scrollbar-thumb {
-  background: rgba(18, 59, 42, 0.18);
+  background: rgba(41, 80, 91, 0.28);
   border-radius: 9999px;
 }
 
 ::-webkit-scrollbar-thumb:hover {
-  background: rgba(18, 59, 42, 0.32);
+  background: rgba(188, 108, 41, 0.55);
 }
 
 /* Leaflet map container polish */
@@ -97,7 +116,7 @@
 
 .leaflet-popup-content-wrapper {
   border-radius: 12px;
-  box-shadow: 0 12px 32px -6px rgba(18, 59, 42, 0.18);
+  box-shadow: 0 12px 32px -6px rgba(41, 80, 91, 0.22);
   padding: 0;
   overflow: hidden;
 }
