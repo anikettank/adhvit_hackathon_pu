@@ -1,10 +1,11 @@
 import React, { useMemo, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { LayoutGrid, List, Search } from 'lucide-react';
+import { LayoutGrid, List, LocateFixed, Search } from 'lucide-react';
 import { FoodListingCard } from '@/components/cards/FoodListingCard';
 import { EmptyState } from '@/components/common/EmptyState';
 import { PageTransition } from '@/components/animations/MotionPrimitives';
 import { useApp } from '@/context/AppContext';
+import { mapService } from '@/services/external/mapService';
 import { getRemainingQuantity } from '@/utils/formatters';
 
 export const DiscoverFoodPage: React.FC = () => {
@@ -18,9 +19,33 @@ export const DiscoverFoodPage: React.FC = () => {
   const [maxDistance, setMaxDistance] = useState(15);
   const [minQty, setMinQty] = useState(0);
   const [sortBy, setSortBy] = useState<'distance' | 'deadline' | 'quantity'>('distance');
+  const [userCoords, setUserCoords] = useState<{ lat: number; lng: number } | null>(null);
+  const [locating, setLocating] = useState(false);
+  const [locationNote, setLocationNote] = useState('');
+
+  const handleUseMyLocation = async () => {
+    setLocating(true);
+    setLocationNote('');
+    try {
+      const coords = await mapService.getCurrentPosition();
+      setUserCoords(coords);
+      setSortBy('distance');
+      setLocationNote(`Sorted from your GPS (${coords.lat.toFixed(3)}, ${coords.lng.toFixed(3)})`);
+    } catch (err) {
+      setLocationNote((err as Error).message || 'Location permission denied.');
+    } finally {
+      setLocating(false);
+    }
+  };
 
   const filtered = useMemo(() => {
     return listings
+      .map((l) => ({
+        ...l,
+        distanceKm: userCoords
+          ? mapService.calculateDistanceKm(userCoords.lat, userCoords.lng, l.lat, l.lng)
+          : l.distanceKm,
+      }))
       .filter((l) => {
         const remaining = getRemainingQuantity(l.totalQuantityKg, l.reservedQuantityKg);
         if (l.status !== 'active' || remaining <= 0) return false;
@@ -43,7 +68,7 @@ export const DiscoverFoodPage: React.FC = () => {
           getRemainingQuantity(a.totalQuantityKg, a.reservedQuantityKg)
         );
       });
-  }, [listings, search, category, dietary, maxDistance, minQty, sortBy]);
+      }, [listings, search, category, dietary, maxDistance, minQty, sortBy, userCoords]);
 
   return (
     <PageTransition className="space-y-6">
@@ -143,6 +168,16 @@ export const DiscoverFoodPage: React.FC = () => {
               className="accent-forest"
             />
           </label>
+          <button
+            type="button"
+            onClick={handleUseMyLocation}
+            disabled={locating}
+            className="inline-flex items-center gap-1.5 rounded-lg border border-border bg-background px-3 py-1.5 font-medium text-foreground transition hover:bg-muted disabled:opacity-60"
+          >
+            <LocateFixed className="h-3.5 w-3.5 text-forest" />
+            {locating ? 'Locating...' : userCoords ? 'Refresh GPS' : 'Use My Location'}
+          </button>
+          {locationNote && <span className="text-forest">{locationNote}</span>}
         </div>
       </div>
 
