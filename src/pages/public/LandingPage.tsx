@@ -49,7 +49,7 @@ export const LandingPage: React.FC = () => {
       navigate(role === 'provider' ? '/provider/create' : role === 'ngo' ? '/ngo/discover' : `/${role}`);
       return;
     }
-    navigate(`/login?role=${role}`);
+    navigate(role === 'admin' ? '/admin/login' : `/auth/${role}/login`);
   };
 
   return (
@@ -61,7 +61,11 @@ export const LandingPage: React.FC = () => {
         listings={listings}
         organisations={organisations}
         onSelectListing={(id) => {
-          navigate(`/login?role=ngo&redirect=${encodeURIComponent(`/ngo/food/${id}`)}`);
+          if (currentUser?.role === 'ngo') {
+            navigate(`/ngo/food/${id}`);
+          } else {
+            navigate(`/auth/ngo/login?redirect=${encodeURIComponent(`/ngo/food/${id}`)}`);
+          }
         }}
         onOpenPortal={() => navigate('/for-ngos')}
       />

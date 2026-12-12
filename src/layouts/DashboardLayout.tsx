@@ -4,7 +4,7 @@
  * role switcher dropdown, and mobile bottom quick-nav.
  */
 import React, { useState } from 'react';
-import { Link, NavLink, Outlet, useLocation, useNavigate } from 'react-router-dom';
+import { Link, Navigate, NavLink, Outlet, useLocation, useNavigate } from 'react-router-dom';
 import { AnimatePresence, motion } from 'framer-motion';
 import {
   AlertTriangle,
@@ -125,7 +125,17 @@ export const DashboardLayout: React.FC<{ role: UserRole }> = ({ role }) => {
   const navigate = useNavigate();
   const location = useLocation();
 
-  const activeUser = currentUser && currentUser.role === role ? currentUser : loginAsDemo(role);
+  const activeUser = currentUser && currentUser.role === role ? currentUser : null;
+
+  if (!currentUser) {
+    const loginPath = role === 'admin' ? '/admin/login' : `/auth/${role}/login`;
+    return <Navigate to={`${loginPath}?redirect=${encodeURIComponent(location.pathname)}`} replace />;
+  }
+
+  if (!activeUser) {
+    return <Navigate to="/access/unauthorized" replace />;
+  }
+
   const navItems = ROLE_NAV[role];
   const roleNotifications = notifications.filter((n) => n.role === role || n.role === 'all');
   const unreadCount = roleNotifications.filter((n) => !n.read).length;
@@ -215,7 +225,7 @@ export const DashboardLayout: React.FC<{ role: UserRole }> = ({ role }) => {
 
         {renderSidebarLinks()}
 
-        {!collapsed && (
+        {!collapsed && activeUser && (
           <div className="space-y-2 border-t border-border p-3">
             <div className="rounded-xl bg-mint/50 p-3 text-xs dark:bg-muted">
               <div className="flex items-center justify-between gap-2">

@@ -77,15 +77,17 @@ const ROLE_CONFIG: Record<
   },
 };
 
-export const RegisterPage: React.FC = () => {
+export const RegisterPage: React.FC<{ fixedRole?: RegisterRole }> = ({ fixedRole }) => {
   const [searchParams, setSearchParams] = useSearchParams();
-  const initialParam = searchParams.get('role') as RegisterRole | null;
+  const initialParam = (fixedRole || searchParams.get('role')) as RegisterRole | null;
 
   const [role, setRole] = useState<RegisterRole>(
     initialParam && ROLE_CONFIG[initialParam] ? initialParam : 'provider'
   );
   const [step, setStep] = useState<1 | 2>(1);
   const [showPassword, setShowPassword] = useState(false);
+  const [submitting, setSubmitting] = useState(false);
+  const [verificationSentTo, setVerificationSentTo] = useState('');
   const [form, setForm] = useState({
     name: '',
     email: '',
@@ -105,10 +107,11 @@ export const RegisterPage: React.FC = () => {
   const navigate = useNavigate();
 
   useEffect(() => {
-    if (initialParam && ROLE_CONFIG[initialParam]) {
-      setRole(initialParam);
+    const nextRole = (fixedRole || searchParams.get('role')) as RegisterRole | null;
+    if (nextRole && ROLE_CONFIG[nextRole]) {
+      setRole(nextRole);
     }
-  }, [initialParam]);
+  }, [fixedRole, searchParams]);
 
   const meta = ROLE_CONFIG[role];
 
@@ -121,7 +124,12 @@ export const RegisterPage: React.FC = () => {
     setRole(nextRole);
     setStep(1);
     setError('');
-    setSearchParams({ role: nextRole });
+    setVerificationSentTo('');
+    if (fixedRole) {
+      navigate(`/auth/${nextRole}/register`);
+    } else {
+      setSearchParams({ role: nextRole });
+    }
   };
 
   const handleContinue = () => {
@@ -151,6 +159,7 @@ export const RegisterPage: React.FC = () => {
       return;
     }
 
+    setSubmitting(true);
     const res = await registerDemoUser({
       name: form.name,
       email: form.email,
@@ -160,11 +169,28 @@ export const RegisterPage: React.FC = () => {
       organisationName: role === 'volunteer' ? undefined : form.organisationName,
       password: form.password,
     });
+    setSubmitting(false);
+
+    if (res.error) {
+      setError(res.error);
+      toast({ title: 'Registration failed', description: res.error, type: 'error' });
+      return;
+    }
+
+    if (res.needsEmailConfirmation) {
+      setVerificationSentTo(form.email);
+      toast({
+        title: 'Verification email sent',
+        description: `Please confirm ${form.email} before signing in.`,
+        type: 'info',
+      });
+      return;
+    }
 
     toast({
-      title: res.error ? 'Registered locally' : 'Registration complete',
-      description: res.error || `Welcome to Share Dish! Opening your ${meta.short} dashboard.`,
-      type: res.error ? 'warning' : 'success',
+      title: 'Registration complete',
+      description: `Welcome to Share Dish! Opening your ${meta.short} dashboard.`,
+      type: 'success',
     });
     navigate(`/${role}`);
   };
@@ -196,7 +222,7 @@ export const RegisterPage: React.FC = () => {
 
         <div className="flex items-center justify-between rounded-2xl border border-white/10 bg-[#1B363E]/80 px-5 py-4 text-xs text-[#D8E1E3]">
           <span>Already registered as {meta.short}?</span>
-          <Link to={`/login?role=${role}`} className="font-bold text-[#BC6C29] hover:underline">
+          <Link to={`/auth/${role}/login`} className="font-bold text-[#BC6C29] hover:underline">
             Sign in →
           </Link>
         </div>
@@ -256,7 +282,21 @@ export const RegisterPage: React.FC = () => {
             </div>
           )}
 
-          <form onSubmit={handleSubmit} className="mt-6 space-y-4">
+          {verificationSentTo ? (
+            <div className="mt-6 space-y-4 rounded-2xl border border-[#29505B]/20 bg-white p-6 dark:bg-[#162A30]">
+              <h3 className="font-heading text-lg font-bold text-foreground">
+                Verify Your Email Address
+              </h3>
+              <p className="text-sm text-muted-foreground">
+                We sent a confirmation link to <strong>{verificationSentTo}</strong>. Click the link
+                in your inbox, then sign in to your {meta.short} portal.
+              </p>
+              <Link to={`/auth/${role}/login`} className="inline-block">
+                <Button>Go to {meta.short} Sign In →</Button>
+              </Link>
+            </div>
+          ) : (
+            <form onSubmit={handleSubmit} className="mt-6 space-y-4">
             {step === 1 ? (
               <>
                 <div className="grid gap-4 sm:grid-cols-2">
@@ -436,7 +476,7 @@ export const RegisterPage: React.FC = () => {
                   >
                     Back
                   </Button>
-                  <Button type="submit" size="lg" className="flex-[2]">
+                  <Button type="submit" size="lg" className="flex-[2]" loading={submitting}>
                     <ShieldCheck className="h-4 w-4" />
                     Create {meta.short} Account
                   </Button>
@@ -444,10 +484,11 @@ export const RegisterPage: React.FC = () => {
               </>
             )}
           </form>
+          )}
 
           <p className="mt-6 text-center text-xs text-muted-foreground">
             Already have an account?{' '}
-            <Link to={`/login?role=${role}`} className="font-semibold text-[#BC6C29] hover:underline">
+            <Link to={`/auth/${role}/login`} className="font-semibold text-[#BC6C29] hover:underline">
               Sign in to {meta.short} Portal
             </Link>
           </p>

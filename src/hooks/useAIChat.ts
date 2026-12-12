@@ -1,5 +1,5 @@
 /**
- * React hook managing FoodBridge AI conversation threads, typing state,
+ * React hook managing ShareDish AI conversation threads, typing state,
  * retry/report actions, and authorised role/page context.
  */
 import { useCallback, useEffect, useState } from 'react';
@@ -10,13 +10,13 @@ import { buildAuthorisedContext } from '@/services/ai/context.service';
 import { ChatMessage, ConversationThread } from '@/types/ai.types';
 import { UserRole } from '@/types';
 
-const CHAT_STORAGE_KEY = 'foodbridge_ai_threads_v1';
+const CHAT_STORAGE_KEY = 'sharedish_ai_threads_v1';
 
 function makeWelcomeMessage(role: string): ChatMessage {
   return {
     id: `msg-welcome-${Date.now()}`,
     sender: 'assistant',
-    text: `Hi! I'm the **FoodBridge AI Assistant (Demo)** in **${role.toUpperCase()}** mode.\n\nAsk me in English, Hindi, or Hinglish—or describe surplus food to draft a listing.`,
+    text: `Hi! I'm **ShareDish AI** in **${role.toUpperCase()}** mode.\n\nAsk me in English, Hindi, or Hinglish—or describe surplus food to draft a listing.`,
     timestamp: new Date().toISOString(),
     followUps:
       role === 'provider'

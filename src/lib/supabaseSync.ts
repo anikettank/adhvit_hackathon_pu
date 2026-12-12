@@ -137,7 +137,7 @@ export async function insertListingToSupabase(
         .from('organisations')
         .insert({
           owner_id: session.user.id,
-          organisation_name: listing.providerName || 'FoodBridge Partner Kitchen',
+          organisation_name: listing.providerName || 'Share Dish Partner Kitchen',
           organisation_type: 'restaurant',
           email: fallbackUser?.email || session.user.email || '',
           phone: fallbackUser?.phone || listing.contactPhone || '+91 98450 00000',
@@ -188,4 +188,60 @@ export async function insertListingToSupabase(
 
   if (error) return { error: error.message };
   return { id: data?.id, orgId: providerOrgId };
+}
+
+
+export async function updateListingInSupabase(
+  id: string,
+  updates: Partial<FoodListing>
+): Promise<{ error?: string }> {
+  if (!isSupabaseConfigured || !supabase || !isUuid(id)) return {};
+  const payload: Record<string, unknown> = {};
+  if (updates.title !== undefined) payload.title = updates.title;
+  if (updates.description !== undefined) payload.description = updates.description;
+  if (updates.totalQuantityKg !== undefined) payload.total_quantity = updates.totalQuantityKg;
+  if (updates.reservedQuantityKg !== undefined) payload.reserved_quantity = updates.reservedQuantityKg;
+  if (updates.pickupDeadline !== undefined) payload.pickup_deadline = updates.pickupDeadline;
+  if (updates.status !== undefined) {
+    payload.listing_status = STATUS_TO_DB[updates.status] || 'available';
+  }
+  if (Object.keys(payload).length === 0) return {};
+  const { error } = await supabase.from('food_listings').update(payload).eq('id', id);
+  return error ? { error: error.message } : {};
+}
+
+export async function updateReservationStatusInSupabase(
+  id: string,
+  status: string,
+  volunteerId?: string
+): Promise<{ error?: string }> {
+  if (!isSupabaseConfigured || !supabase || !isUuid(id)) return {};
+  const payload: Record<string, unknown> = { reservation_status: status };
+  if (volunteerId && isUuid(volunteerId)) payload.assigned_volunteer_id = volunteerId;
+  const { error } = await supabase.from('reservations').update(payload).eq('id', id);
+  return error ? { error: error.message } : {};
+}
+
+export async function updateVolunteerTaskStatusInSupabase(
+  taskId: string,
+  status: string
+): Promise<{ error?: string }> {
+  if (!isSupabaseConfigured || !supabase || !isUuid(taskId)) return {};
+  const { error } = await supabase
+    .from('volunteer_tasks')
+    .update({ task_status: status })
+    .eq('id', taskId);
+  return error ? { error: error.message } : {};
+}
+
+export async function verifyOrganisationInSupabase(
+  orgId: string,
+  status: string
+): Promise<{ error?: string }> {
+  if (!isSupabaseConfigured || !supabase || !isUuid(orgId)) return {};
+  const { error } = await supabase
+    .from('organisations')
+    .update({ verification_status: status })
+    .eq('id', orgId);
+  return error ? { error: error.message } : {};
 }

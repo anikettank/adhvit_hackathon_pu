@@ -39,7 +39,7 @@ export const AIChatWindow: React.FC<{
 
   const handleAction = (action: ChatActionButton) => {
     if (action.type === 'apply_listing' && action.listingDraft) {
-      sessionStorage.setItem('foodbridge_ai_listing_draft', JSON.stringify(action.listingDraft));
+      sessionStorage.setItem('sharedish_ai_listing_draft', JSON.stringify(action.listingDraft));
       toast({ title: 'Draft sent to Create Listing form', type: 'success' });
       onClose();
       navigate('/provider/create');

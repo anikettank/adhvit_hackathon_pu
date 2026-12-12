@@ -110,9 +110,16 @@ export function App() {
                 <Route path="/access/permission-denied" element={<AccessStatusPage variant="permission-denied" />} />
               </Route>
 
-              {/* Auth */}
+              {/* Auth (Role-Specific & General Entry Points) */}
               <Route path="/login" element={<LoginPage />} />
               <Route path="/register" element={<RegisterPage />} />
+              <Route path="/auth/provider/login" element={<LoginPage fixedRole="provider" />} />
+              <Route path="/auth/provider/register" element={<RegisterPage fixedRole="provider" />} />
+              <Route path="/auth/ngo/login" element={<LoginPage fixedRole="ngo" />} />
+              <Route path="/auth/ngo/register" element={<RegisterPage fixedRole="ngo" />} />
+              <Route path="/auth/volunteer/login" element={<LoginPage fixedRole="volunteer" />} />
+              <Route path="/auth/volunteer/register" element={<RegisterPage fixedRole="volunteer" />} />
+              <Route path="/admin/login" element={<LoginPage fixedRole="admin" />} />
 
               {/* Food Provider Dashboard */}
               <Route path="/provider" element={<DashboardLayout role="provider" />}>

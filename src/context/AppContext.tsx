@@ -26,9 +26,16 @@ import {
   INITIAL_VOLUNTEER_TASKS,
 } from '@/data/mock/reservations';
 import { isSupabaseConfigured, supabase } from '@/lib/supabase';
-import { insertListingToSupabase, isUuid, mapDbListingToFrontend } from '@/lib/supabaseSync';
+import {
+  insertListingToSupabase,
+  isUuid,
+  mapDbListingToFrontend,
+  updateListingInSupabase,
+  updateReservationStatusInSupabase,
+  updateVolunteerTaskStatusInSupabase,
+} from '@/lib/supabaseSync';
 
-const STORAGE_KEY = 'foodbridge_demo_state_v3';
+const STORAGE_KEY = 'sharedish_state_v1';
 
 interface AppState {
   currentUser: User | null;
@@ -88,7 +95,11 @@ function loadInitialState(): AppState {
 
 interface AppContextValue extends AppState {
   loginAsDemo: (role: UserRole) => User;
-  loginWithCredentials: (email: string, role?: UserRole, password?: string) => Promise<User | null>;
+  loginWithCredentials: (
+    email: string,
+    role?: UserRole,
+    password?: string
+  ) => Promise<{ user: User | null; error?: string }>;
   registerDemoUser: (payload: {
     name: string;
     email: string;
@@ -97,7 +108,7 @@ interface AppContextValue extends AppState {
     location: string;
     organisationName?: string;
     password?: string;
-  }) => Promise<{ user: User; error?: string }>;
+  }) => Promise<{ user: User | null; needsEmailConfirmation?: boolean; error?: string }>;
   logout: () => void;
   updateCurrentUser: (updates: Partial<User>) => void;
   toggleTheme: () => void;
@@ -225,54 +236,72 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
     email: string,
     role?: UserRole,
     password?: string
-  ): Promise<User | null> => {
-    if (isSupabaseConfigured && supabase && password) {
-      const { data, error } = await supabase.auth.signInWithPassword({ email, password });
-      if (!error && data.user) {
-        const { data: profile } = await supabase
-          .from('profiles')
-          .select('*')
-          .eq('id', data.user.id)
-          .maybeSingle();
-        const { data: org } = await supabase
-          .from('organisations')
-          .select('*')
-          .eq('owner_id', data.user.id)
-          .maybeSingle();
+  ): Promise<{ user: User | null; error?: string }> => {
+    const isDemoEmail = email.toLowerCase().endsWith('.demo');
 
-        const liveUser: User = {
-          id: data.user.id,
-          name: profile?.full_name || email.split('@')[0],
-          email,
-          phone: profile?.phone || '',
-          role: (profile?.role as UserRole) || role || 'provider',
-          organisationId: org?.id,
-          organisationName: org?.organisation_name,
-          location: org?.city || 'Bengaluru',
-          status: 'active',
-          verificationStatus: org?.verification_status || 'verified',
-          joinedAt: new Date().toISOString().split('T')[0],
+    if (isSupabaseConfigured && supabase && password && !isDemoEmail) {
+      const { data, error } = await supabase.auth.signInWithPassword({ email, password });
+      if (error || !data.user) {
+        return {
+          user: null,
+          error: error?.message || 'Invalid email or password.',
         };
-        setState((prev) => ({ ...prev, currentUser: liveUser }));
-        return liveUser;
       }
+
+      const { data: profile } = await supabase
+        .from('profiles')
+        .select('*')
+        .eq('id', data.user.id)
+        .maybeSingle();
+      const { data: org } = await supabase
+        .from('organisations')
+        .select('*')
+        .eq('owner_id', data.user.id)
+        .maybeSingle();
+
+      const resolvedRole = (profile?.role as UserRole) || role || 'provider';
+      if (role && resolvedRole !== role) {
+        await supabase.auth.signOut();
+        return {
+          user: null,
+          error: `This account is registered as "${resolvedRole}". Please sign in via the ${resolvedRole} portal.`,
+        };
+      }
+
+      const liveUser: User = {
+        id: data.user.id,
+        name: profile?.full_name || data.user.user_metadata?.full_name || email.split('@')[0],
+        email,
+        phone: profile?.phone || '',
+        role: resolvedRole,
+        organisationId: org?.id,
+        organisationName: org?.organisation_name,
+        location: org?.city || 'Local Hub',
+        status: 'active',
+        verificationStatus: org?.verification_status || 'verified',
+        joinedAt: new Date().toISOString().split('T')[0],
+      };
+      setState((prev) => ({ ...prev, currentUser: liveUser }));
+      return { user: liveUser };
     }
 
     const existing = state.users.find((u) => u.email.toLowerCase() === email.toLowerCase());
     if (existing) {
       setState((prev) => ({ ...prev, currentUser: existing }));
-      return existing;
+      return { user: existing };
     }
-    const fallback = DEMO_USERS[role || 'provider'];
-    const sessionUser: User = { ...fallback, email };
-    setState((prev) => ({ ...prev, currentUser: sessionUser }));
-    return sessionUser;
+    if (isDemoEmail) {
+      const fallback = DEMO_USERS[role || 'provider'];
+      const sessionUser: User = { ...fallback, email };
+      setState((prev) => ({ ...prev, currentUser: sessionUser }));
+      return { user: sessionUser };
+    }
+    return { user: null, error: 'Account not found. Please register first.' };
   };
 
   const registerDemoUser: AppContextValue['registerDemoUser'] = async (payload) => {
     let userId = `usr-${Date.now()}`;
     let orgId: string | undefined;
-    let authError: string | undefined;
 
     if (isSupabaseConfigured && supabase && payload.password) {
       const safeRole = payload.role === 'admin' ? 'provider' : payload.role;
@@ -285,8 +314,17 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
       });
 
       if (error) {
-        authError = error.message;
-      } else if (data.user) {
+        return { user: null, error: error.message };
+      }
+
+      if (!data.session) {
+        return {
+          user: null,
+          needsEmailConfirmation: true,
+        };
+      }
+
+      if (data.user) {
         userId = data.user.id;
         await supabase.from('profiles').upsert({
           id: userId,
@@ -345,7 +383,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
       users: [newUser, ...prev.users],
       currentUser: newUser,
     }));
-    return { user: newUser, error: authError };
+    return { user: newUser };
   };
 
   const logout = () => {
@@ -443,6 +481,9 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
       ...prev,
       listings: prev.listings.map((l) => (l.id === id ? { ...l, ...updates } : l)),
     }));
+    void updateListingInSupabase(id, updates).then((res) => {
+      if (res.error) console.warn('[Supabase] Listing update failed:', res.error);
+    });
   };
 
   const duplicateListing = (id: string): FoodListing | null => {
@@ -616,6 +657,9 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
           };
         }),
       };
+    });
+    void updateReservationStatusInSupabase(id, status, volunteerId).then((res) => {
+      if (res.error) console.warn('[Supabase] Reservation update failed:', res.error);
     });
   };
 

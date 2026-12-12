@@ -145,7 +145,7 @@ export const CreateListingPage: React.FC = () => {
       return;
     }
     try {
-      const rawDraft = sessionStorage.getItem('foodbridge_ai_listing_draft');
+      const rawDraft = sessionStorage.getItem('sharedish_ai_listing_draft');
       if (rawDraft) {
         const draft = JSON.parse(rawDraft);
         if (draft.title) setTitle(draft.title);
@@ -155,7 +155,7 @@ export const CreateListingPage: React.FC = () => {
         if (draft.totalQuantityKg) setTotalQuantityKg(Number(draft.totalQuantityKg));
         if (draft.portions) setPortions(Number(draft.portions));
         if (draft.pickupDeadlineHours) setPickupDeadlineHours(Number(draft.pickupDeadlineHours));
-        sessionStorage.removeItem('foodbridge_ai_listing_draft');
+        sessionStorage.removeItem('sharedish_ai_listing_draft');
         toast({
           title: 'AI draft loaded into form',
           description: 'Review all details and complete food safety declarations.',
@@ -643,7 +643,7 @@ export const CreateListingPage: React.FC = () => {
                     />
                   </div>
                   <div className="rounded-xl border border-amber/35 bg-amber-soft/50 p-3.5 text-xs text-muted-foreground">
-                    <strong className="text-foreground">Food Safety Reminder:</strong> FoodBridge
+                    <strong className="text-foreground">Food Safety Reminder:</strong> Share Dish
                     facilitates coordination only and does not inspect or certify food safety.
                     Providers are responsible for hygiene and temperature compliance.
                   </div>

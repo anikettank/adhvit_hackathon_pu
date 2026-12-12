@@ -109,13 +109,14 @@ const ROLE_META: Record<
   },
 };
 
-export const LoginPage: React.FC = () => {
+export const LoginPage: React.FC<{ fixedRole?: UserRole }> = ({ fixedRole }) => {
   const [searchParams, setSearchParams] = useSearchParams();
-  const paramRole = searchParams.get('role') as UserRole | null;
+  const paramRole = (fixedRole || searchParams.get('role')) as UserRole | null;
   const redirectPath = searchParams.get('redirect');
   const [activeRole, setActiveRole] = useState<UserRole>(
     paramRole && ROLE_META[paramRole] ? paramRole : 'provider'
   );
+  const [authError, setAuthError] = useState('');
   const [showPassword, setShowPassword] = useState(false);
 
   const { loginAsDemo, loginWithCredentials } = useApp();
@@ -135,27 +136,42 @@ export const LoginPage: React.FC = () => {
   });
 
   useEffect(() => {
-    if (paramRole && ROLE_META[paramRole]) {
-      setActiveRole(paramRole);
-      setValue('email', ROLE_META[paramRole].email);
+    const nextRole = fixedRole || (searchParams.get('role') as UserRole | null);
+    if (nextRole && ROLE_META[nextRole]) {
+      setActiveRole(nextRole);
+      setValue('email', ROLE_META[nextRole].email);
     }
-  }, [paramRole, setValue]);
+  }, [fixedRole, searchParams, setValue]);
 
   const handleSelectRoleTab = (role: UserRole) => {
+    setAuthError('');
     setActiveRole(role);
     setValue('email', ROLE_META[role].email);
-    setSearchParams({ role });
+    if (fixedRole) {
+      navigate(role === 'admin' ? '/admin/login' : `/auth/${role}/login`);
+    } else {
+      setSearchParams({ role });
+    }
   };
 
   const onSubmit = async (data: LoginValues) => {
-    const user = await loginWithCredentials(data.email, undefined, data.password);
-    if (user) {
+    setAuthError('');
+    const result = await loginWithCredentials(data.email, activeRole, data.password);
+    if (result.user) {
       toast({
-        title: `Welcome back, ${user.name}`,
-        description: `Signed in to ${ROLE_META[user.role].label}`,
+        title: `Welcome back, ${result.user.name}`,
+        description: `Signed in to ${ROLE_META[result.user.role].label}`,
         type: 'success',
       });
-      navigate(redirectPath || `/${user.role}`);
+      navigate(redirectPath || `/${result.user.role}`);
+    } else {
+      const msg = result.error || 'Invalid email or password.';
+      setAuthError(msg);
+      toast({
+        title: 'Sign in failed',
+        description: msg,
+        type: 'error',
+      });
     }
   };
 
@@ -197,7 +213,7 @@ export const LoginPage: React.FC = () => {
         <div className="flex items-center justify-between rounded-2xl border border-white/10 bg-[#1B363E]/80 px-5 py-4 text-xs text-[#D8E1E3]">
           <span>New to Share Dish?</span>
           <Link
-            to={activeRole === 'admin' ? '/register' : `/register?role=${activeRole}`}
+            to={activeRole === 'admin' ? '/auth/provider/register' : `/auth/${activeRole}/register`}
             className="font-bold text-[#BC6C29] hover:underline"
           >
             Register as {meta.short} →
@@ -242,12 +258,18 @@ export const LoginPage: React.FC = () => {
           <p className="mt-1.5 text-sm text-muted-foreground">
             Don’t have a {meta.short.toLowerCase()} account?{' '}
             <Link
-              to={activeRole === 'admin' ? '/register' : `/register?role=${activeRole}`}
+              to={activeRole === 'admin' ? '/auth/provider/register' : `/auth/${activeRole}/register`}
               className="font-semibold text-[#BC6C29] hover:underline"
             >
               Create one here
             </Link>
           </p>
+
+          {authError && (
+            <div className="mt-4 rounded-xl border border-[#BC6C29]/40 bg-[#BC6C29]/10 px-4 py-2.5 text-xs font-medium text-[#BC6C29]">
+              {authError}
+            </div>
+          )}
 
           <form onSubmit={handleSubmit(onSubmit)} className="mt-6 space-y-4">
             <div>

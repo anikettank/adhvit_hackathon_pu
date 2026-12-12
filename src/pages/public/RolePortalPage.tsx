@@ -172,13 +172,13 @@ export const RolePortalPage: React.FC<{ role: PortalRole }> = ({ role }) => {
               </p>
 
               <div className="flex flex-wrap items-center gap-3 pt-2">
-                <Link to={`/register?role=${cfg.role}`}>
+                <Link to={`/auth/${cfg.role}/register`}>
                   <Button size="lg" className="bg-[#BC6C29] text-white hover:bg-[#A35B20]">
                     {cfg.registerLabel}
                     <ArrowRight className="h-4 w-4" />
                   </Button>
                 </Link>
-                <Link to={`/login?role=${cfg.role}`}>
+                <Link to={`/auth/${cfg.role}/login`}>
                   <Button size="lg" variant="outline">
                     {cfg.loginLabel}
                   </Button>
@@ -214,7 +214,7 @@ export const RolePortalPage: React.FC<{ role: PortalRole }> = ({ role }) => {
                     Already have a {cfg.role} account?
                   </span>
                   <Link
-                    to={`/login?role=${cfg.role}`}
+                    to={`/auth/${cfg.role}/login`}
                     className="font-bold text-[#BC6C29] hover:underline"
                   >
                     Sign in →
