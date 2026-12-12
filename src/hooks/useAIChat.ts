@@ -116,7 +116,11 @@ export function useAIChat() {
           reservations,
           volunteerTasks,
         });
-        const reply = await aiAssistantService.sendMessage(trimmed, ctx);
+        const history = activeThread.messages.map((m) => ({
+          sender: m.sender,
+          text: m.text,
+        }));
+        const reply = await aiAssistantService.sendMessage(trimmed, ctx, history);
         if (reply.source === 'gemini') {
           setBackendStatus('gemini_live');
         }

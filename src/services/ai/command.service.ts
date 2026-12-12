@@ -12,6 +12,20 @@ export function matchVoiceCommand(
   const q = input.toLowerCase().trim();
   const baseRole = role === 'guest' ? 'login' : role;
 
+  if (
+    q.includes('become a volunteer') ||
+    q.includes('volunteer page') ||
+    q.includes('join as volunteer') ||
+    q.includes('volunteer register')
+  ) {
+    return {
+      id: 'cmd-volunteer-register',
+      label: 'Open Volunteer Registration',
+      route: '/auth/volunteer/register',
+      requiresConfirmation: true,
+    };
+  }
+
   if (q === 'login' || q === 'log in' || q.includes('sign in') || q.includes('open login')) {
     return {
       id: 'cmd-login',

@@ -23,6 +23,7 @@ interface AssistantContext {
   activeListingsCount?: number;
   pendingReservationsCount?: number;
   openTasksCount?: number;
+  verifiedNgosCount?: number;
   verifiedNgosSummary?: string[];
 }
 
@@ -79,7 +80,7 @@ export default async function handler(req: ReqLike, res: ResLike) {
       'You are ShareDish AI, the assistant for Share Dish ("Good Food. Right Place. Zero Waste."), a food surplus tracking and redistribution platform connecting Food Providers, Verified NGOs, Volunteer Drivers, and Administrators.',
       'Respond naturally in the user\'s language (English, Hindi, or Hinglish).',
       `Current user role: ${ctx.role || 'guest'}, name: ${ctx.userName || 'Guest'}, current route: ${ctx.pathname || '/'}.`,
-      `Current workspace counts: activeListings=${ctx.activeListingsCount ?? 0}, pendingReservations=${ctx.pendingReservationsCount ?? 0}, openVolunteerTasks=${ctx.openTasksCount ?? 0}.`,
+      `Current workspace counts: activeListings=${ctx.activeListingsCount ?? 0}, verifiedNGOs=${ctx.verifiedNgosCount ?? 0}, pendingReservations=${ctx.pendingReservationsCount ?? 0}, openVolunteerTasks=${ctx.openTasksCount ?? 0}.`,
       ctx.verifiedNgosSummary?.length
         ? `Verified NGOs in scope: ${ctx.verifiedNgosSummary.join('; ')}.`
         : '',

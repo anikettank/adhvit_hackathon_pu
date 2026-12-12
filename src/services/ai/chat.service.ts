@@ -81,20 +81,25 @@ export function extractListingFromText(input: string): ExtractedListingFields | 
 
 async function callGeminiBackend(
   userMessage: string,
-  ctx: RoleContextSnapshot
+  ctx: RoleContextSnapshot,
+  history: Array<{ sender: string; text: string }> = []
 ): Promise<{ reply: string; source: 'gemini' } | null> {
-  const verifiedNgosSummary = ctx.organisations
-    .filter((o) => o.role === 'ngo' && o.verificationStatus === 'verified')
+  const verifiedNgos = ctx.organisations.filter(
+    (o) => o.role === 'ngo' && o.verificationStatus === 'verified'
+  );
+  const verifiedNgosSummary = verifiedNgos
     .slice(0, 6)
     .map((o) => `${o.name} (${o.city}, cap ${o.maxStorageCapacityKg || 150}kg)`);
 
   const payload = {
     message: userMessage,
+    history: history.slice(-6),
     context: {
       role: ctx.role,
       pathname: ctx.pathname,
       userName: ctx.userName,
       activeListingsCount: ctx.listings.filter((l) => l.status === 'active').length,
+      verifiedNgosCount: verifiedNgos.length,
       pendingReservationsCount: ctx.reservations.filter((r) => r.status === 'pending').length,
       openTasksCount: ctx.volunteerTasks.filter((t) => t.status === 'open').length,
       verifiedNgosSummary,
@@ -168,7 +173,8 @@ export const chatService = {
 
   async generateReply(
     userMessage: string,
-    ctx: RoleContextSnapshot
+    ctx: RoleContextSnapshot,
+    history: Array<{ sender: string; text: string }> = []
   ): Promise<ChatResponsePayload> {
     const lower = userMessage.toLowerCase();
     const command = matchVoiceCommand(userMessage, ctx.role);
@@ -195,7 +201,7 @@ export const chatService = {
     }
 
     // Call real Gemini backend first for all natural-language requests
-    const geminiResult = await callGeminiBackend(userMessage, ctx);
+    const geminiResult = await callGeminiBackend(userMessage, ctx, history);
     if (geminiResult) {
       return {
         text: geminiResult.reply,
