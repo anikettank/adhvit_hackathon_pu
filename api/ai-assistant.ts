@@ -101,17 +101,16 @@ export default async function handler(req: ReqLike, res: ResLike) {
       ? `${systemPrompt}\n\nRecent conversation:\n${historyLines}\n\nUser: ${message}`
       : `${systemPrompt}\n\nUser: ${message}`;
 
-    const models = ['gemini-2.5-flash', 'gemini-2.0-flash', 'gemini-2.0-flash-lite'];
+    const models = ['gemini-3.5-flash-lite', 'gemini-3.5-flash', 'gemini-2.5-flash'];
     let lastError = 'Gemini request failed.';
 
-    for (const model of models) {
+    const callModel = async (model: string): Promise<{ ok: boolean; reply?: string; err?: string }> => {
       const url = `https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent?key=${encodeURIComponent(
         geminiApiKey
       )}`;
 
       const controller = new AbortController();
       const timer = setTimeout(() => controller.abort(), 15000);
-
       try {
         const geminiRes = await fetch(url, {
           method: 'POST',
@@ -131,16 +130,50 @@ export default async function handler(req: ReqLike, res: ResLike) {
 
         if (geminiRes.ok) {
           const reply = data.candidates?.[0]?.content?.parts?.[0]?.text?.trim();
-          if (reply) {
-            res.status(200).json({ success: true, reply, source: 'gemini', model });
-            return;
-          }
+          if (reply) return { ok: true, reply };
         }
-        lastError = data.error?.message || `Gemini HTTP ${geminiRes.status}`;
+        return { ok: false, err: data.error?.message || `Gemini HTTP ${geminiRes.status}` };
       } catch (err) {
         clearTimeout(timer);
-        lastError = (err as Error).message || 'Gemini timeout';
+        return { ok: false, err: (err as Error).message || 'Gemini timeout' };
       }
+    };
+
+    for (const model of models) {
+      const attempt = await callModel(model);
+      if (attempt.ok && attempt.reply) {
+        res.status(200).json({ success: true, reply: attempt.reply, source: 'gemini', model });
+        return;
+      }
+      lastError = attempt.err || lastError;
+    }
+
+    // Dynamic fallback: query available generateContent models for this API key
+    try {
+      const listRes = await fetch(
+        `https://generativelanguage.googleapis.com/v1beta/models?key=${encodeURIComponent(geminiApiKey)}`
+      );
+      if (listRes.ok) {
+        const listData = (await listRes.json()) as {
+          models?: Array<{ name?: string; supportedGenerationMethods?: string[] }>;
+        };
+        const candidate = listData.models?.find(
+          (m) =>
+            m.supportedGenerationMethods?.includes('generateContent') &&
+            m.name?.includes('flash')
+        ) || listData.models?.find((m) => m.supportedGenerationMethods?.includes('generateContent'));
+        const modelId = candidate?.name?.replace(/^models\//, '');
+        if (modelId) {
+          const attempt = await callModel(modelId);
+          if (attempt.ok && attempt.reply) {
+            res.status(200).json({ success: true, reply: attempt.reply, source: 'gemini', model: modelId });
+            return;
+          }
+          lastError = attempt.err || lastError;
+        }
+      }
+    } catch {
+      // ignore ListModels failure
     }
 
     res.status(502).json({ success: false, message: lastError });
