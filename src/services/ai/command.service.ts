@@ -1,6 +1,6 @@
 /**
  * Maps natural-language voice or chat commands to controlled navigation actions.
- * Always requires user confirmation before navigating or triggering sensitive flows.
+ * Enforces authentication & role checks before routing to protected pages.
  */
 import { UserRole } from '@/types';
 import { VoiceCommandAction } from '@/types/ai.types';
@@ -24,7 +24,7 @@ export function matchVoiceCommand(
   if (q.includes('open my dashboard') || q.includes('dashboard kholo') || q === 'dashboard') {
     return {
       id: 'cmd-dashboard',
-      label: `Open ${role === 'guest' ? 'Login' : `${role} Dashboard`}`,
+      label: role === 'guest' ? 'Sign In to Open Dashboard' : `Open ${role} Dashboard`,
       route: role === 'guest' ? '/login' : `/${baseRole}`,
       requiresConfirmation: true,
     };
@@ -37,6 +37,14 @@ export function matchVoiceCommand(
     q.includes('my listings') ||
     q.includes('khana dikhao')
   ) {
+    if (role === 'guest') {
+      return {
+        id: 'cmd-discover-auth',
+        label: 'Sign In as NGO to Discover Food',
+        route: '/auth/ngo/login?redirect=%2Fngo%2Fdiscover',
+        requiresConfirmation: true,
+      };
+    }
     return {
       id: 'cmd-discover',
       label: role === 'provider' ? 'Open My Food Listings' : 'Open Available Food Discovery',
@@ -46,6 +54,14 @@ export function matchVoiceCommand(
   }
 
   if (q.includes('create a food listing') || q.includes('create listing') || q.includes('new listing')) {
+    if (role === 'guest') {
+      return {
+        id: 'cmd-create-auth',
+        label: 'Sign In as Provider to Create Listing',
+        route: '/auth/provider/login?redirect=%2Fprovider%2Fcreate',
+        requiresConfirmation: true,
+      };
+    }
     if (role !== 'provider' && role !== 'admin') return null;
     return {
       id: 'cmd-create-listing',
@@ -56,7 +72,15 @@ export function matchVoiceCommand(
   }
 
   if (q.includes('my reservations') || q.includes('show reservations')) {
-    if (role === 'volunteer' || role === 'guest') return null;
+    if (role === 'guest') {
+      return {
+        id: 'cmd-reservations-auth',
+        label: 'Sign In to View Reservations',
+        route: '/auth/ngo/login?redirect=%2Fngo%2Freservations',
+        requiresConfirmation: true,
+      };
+    }
+    if (role === 'volunteer') return null;
     return {
       id: 'cmd-reservations',
       label: 'Open Reservations',
@@ -68,13 +92,21 @@ export function matchVoiceCommand(
   if (q.includes('nearby ngos') || q.includes('find ngos')) {
     return {
       id: 'cmd-ngos',
-      label: 'Open Nearby Map',
+      label: 'Open Live Sharing Map',
       route: role === 'ngo' ? '/ngo/map' : '/#live-map',
       requiresConfirmation: true,
     };
   }
 
   if (q.includes('upcoming tasks') || q.includes('my tasks') || q.includes('assignments')) {
+    if (role === 'guest') {
+      return {
+        id: 'cmd-tasks-auth',
+        label: 'Sign In as Volunteer for Tasks',
+        route: '/auth/volunteer/login?redirect=%2Fvolunteer%2Fassignments',
+        requiresConfirmation: true,
+      };
+    }
     if (role !== 'volunteer') return null;
     return {
       id: 'cmd-tasks',
@@ -85,7 +117,14 @@ export function matchVoiceCommand(
   }
 
   if (q.includes('open notifications') || q.includes('notifications')) {
-    if (role === 'guest') return null;
+    if (role === 'guest') {
+      return {
+        id: 'cmd-notifications-auth',
+        label: 'Sign In to Open Notifications',
+        route: '/login',
+        requiresConfirmation: true,
+      };
+    }
     return {
       id: 'cmd-notifications',
       label: 'Open Notification Center',
@@ -94,12 +133,27 @@ export function matchVoiceCommand(
     };
   }
 
-  if (q.includes('impact report') || q.includes('show my impact')) {
-    if (role === 'guest') return null;
+  if (q.includes('impact report') || q.includes('show impact')) {
+    if (role === 'guest') {
+      return {
+        id: 'cmd-impact-auth',
+        label: 'Sign In for Role Impact Report',
+        route: '/login',
+        requiresConfirmation: true,
+      };
+    }
+    const route =
+      role === 'provider'
+        ? '/provider/analytics'
+        : role === 'ngo'
+        ? '/ngo/impact'
+        : role === 'volunteer'
+        ? '/volunteer/contributions'
+        : '/admin/analytics';
     return {
       id: 'cmd-impact',
       label: 'Open Impact Report',
-      route: role === 'admin' ? '/admin/analytics' : `/${baseRole}/impact-report`,
+      route,
       requiresConfirmation: true,
     };
   }

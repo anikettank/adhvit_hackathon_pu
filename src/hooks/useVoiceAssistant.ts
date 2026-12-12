@@ -1,8 +1,8 @@
 /**
  * React hook managing the 7-state Voice Assistant lifecycle (idle, listening, processing,
- * responding, speaking, error, permission_denied) with Speech-to-Text and Text-to-Speech.
+ * responding, speaking, error, permission_denied) with real SpeechRecognition events.
  */
-import { useCallback, useRef, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { useLocation } from 'react-router-dom';
 import { useApp } from '@/context/AppContext';
 import { aiAssistantService } from '@/services/ai/ai.service';
@@ -32,6 +32,14 @@ export function useVoiceAssistant() {
 
   const stopListeningRef = useRef<(() => void) | null>(null);
   const transcriptRef = useRef('');
+  const hadErrorRef = useRef(false);
+
+  useEffect(() => {
+    return () => {
+      stopListeningRef.current?.();
+      voiceService.stopSpeaking();
+    };
+  }, []);
 
   const processTranscript = useCallback(
     async (text: string) => {
@@ -84,37 +92,54 @@ export function useVoiceAssistant() {
     setPendingActions([]);
     voiceService.stopSpeaking();
     transcriptRef.current = '';
+    hadErrorRef.current = false;
     setLiveTranscript('');
 
     if (!voiceService.isRecognitionSupported()) {
-      setErrorMessage('Speech recognition is not supported in this browser. Use quick voice prompts below.');
+      setErrorMessage(
+        'Speech recognition is not supported in this browser (try Chrome or Edge), or type your query below.'
+      );
       setVoiceState('error');
       return;
     }
 
-    setVoiceState('listening');
     stopListeningRef.current = voiceService.startListening({
       lang: language,
+      onStart: () => {
+        setVoiceState('listening');
+      },
       onTranscript: (text) => {
         transcriptRef.current = text;
         setLiveTranscript(text);
       },
       onError: (code) => {
+        hadErrorRef.current = true;
         if (code === 'not-allowed' || code === 'service-not-allowed') {
-          setErrorMessage('Microphone permission denied. Please allow mic access or type below.');
+          setErrorMessage(
+            'Microphone permission denied. Allow mic access in your browser address bar, or type below.'
+          );
           setVoiceState('permission_denied');
         } else if (code === 'no-speech') {
-          setErrorMessage('No speech heard — tap the mic and speak clearly, or type your query below.');
+          setErrorMessage(
+            'No speech was detected. Tap the microphone and speak close to your mic, or type below.'
+          );
           setVoiceState('idle');
+        } else if (code === 'audio-capture') {
+          setErrorMessage('No working microphone was detected on this device.');
+          setVoiceState('error');
+        } else if (code === 'network') {
+          setErrorMessage('Browser speech service network error. Check your internet or type below.');
+          setVoiceState('error');
         } else {
-          setErrorMessage(`Voice recognition error (${code}).`);
+          setErrorMessage(`Voice recognition error (${code}). You can type your query below.`);
           setVoiceState('error');
         }
       },
       onEnd: () => {
+        stopListeningRef.current = null;
         if (transcriptRef.current.trim()) {
           void processTranscript(transcriptRef.current);
-        } else {
+        } else if (!hadErrorRef.current) {
           setVoiceState((prev) => (prev === 'listening' ? 'idle' : prev));
         }
       },

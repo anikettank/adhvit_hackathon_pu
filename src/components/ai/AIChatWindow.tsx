@@ -72,7 +72,12 @@ export const AIChatWindow: React.FC<{
           <div>
             <p className="font-heading text-sm font-bold leading-none">ShareDish AI</p>
             <p className="mt-0.5 text-[10px] capitalize text-[#D8E1E3]/80">
-              {chat.role} assistant • Gemini Ready
+              {chat.role} assistant •{' '}
+              {chat.backendStatus === 'gemini_live'
+                ? 'Gemini Live'
+                : chat.backendStatus === 'checking'
+                ? 'Checking AI...'
+                : 'Offline Fallback'}
             </p>
           </div>
         </div>

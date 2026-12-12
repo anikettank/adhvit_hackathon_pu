@@ -6,6 +6,7 @@ import { useCallback, useEffect, useState } from 'react';
 import { useLocation } from 'react-router-dom';
 import { useApp } from '@/context/AppContext';
 import { aiAssistantService } from '@/services/ai/ai.service';
+import { BackendAIStatus, chatService } from '@/services/ai/chat.service';
 import { buildAuthorisedContext } from '@/services/ai/context.service';
 import { ChatMessage, ConversationThread } from '@/types/ai.types';
 import { UserRole } from '@/types';
@@ -57,6 +58,17 @@ export function useAIChat() {
 
   const [activeThreadId, setActiveThreadId] = useState<string>(threads[0]?.id || 'thread-1');
   const [isTyping, setIsTyping] = useState(false);
+  const [backendStatus, setBackendStatus] = useState<BackendAIStatus>('checking');
+
+  useEffect(() => {
+    let active = true;
+    void chatService.checkBackendReadiness().then((status) => {
+      if (active) setBackendStatus(status);
+    });
+    return () => {
+      active = false;
+    };
+  }, []);
 
   useEffect(() => {
     try {
@@ -105,6 +117,9 @@ export function useAIChat() {
           volunteerTasks,
         });
         const reply = await aiAssistantService.sendMessage(trimmed, ctx);
+        if (reply.source === 'gemini') {
+          setBackendStatus('gemini_live');
+        }
 
         const aiMsg: ChatMessage = {
           id: `msg-a-${Date.now()}`,
@@ -197,6 +212,7 @@ export function useAIChat() {
     activeThreadId,
     setActiveThreadId,
     isTyping,
+    backendStatus,
     sendMessage,
     retryLast,
     reportMessage,
