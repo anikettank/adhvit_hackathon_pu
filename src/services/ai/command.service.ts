@@ -21,7 +21,13 @@ export function matchVoiceCommand(
     };
   }
 
-  if (q.includes('open my dashboard') || q.includes('dashboard kholo') || q === 'dashboard') {
+  if (
+    q.includes('open my dashboard') ||
+    q.includes('open dashboard') ||
+    q.includes('go to dashboard') ||
+    q.includes('dashboard kholo') ||
+    q === 'dashboard'
+  ) {
     return {
       id: 'cmd-dashboard',
       label: role === 'guest' ? 'Sign In to Open Dashboard' : `Open ${role} Dashboard`,
