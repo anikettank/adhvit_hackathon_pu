@@ -12,6 +12,15 @@ export function matchVoiceCommand(
   const q = input.toLowerCase().trim();
   const baseRole = role === 'guest' ? 'login' : role;
 
+  if (q === 'login' || q === 'log in' || q.includes('sign in') || q.includes('open login')) {
+    return {
+      id: 'cmd-login',
+      label: 'Open Sign In Portal',
+      route: '/login',
+      requiresConfirmation: true,
+    };
+  }
+
   if (q.includes('open my dashboard') || q.includes('dashboard kholo') || q === 'dashboard') {
     return {
       id: 'cmd-dashboard',

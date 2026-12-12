@@ -229,7 +229,7 @@ export const chatService = {
     }
 
     return {
-      text: `Welcome to **Share Dish**! I am **ShareDish AI**.\n\nI can explain how Share Dish rescues surplus food from restaurants to verified NGOs and volunteers, or help you navigate to any portal.`,
+      text: `Welcome to **Share Dish**! I am **ShareDish AI**.\n\nI can explain how Share Dish rescues surplus food from restaurants to verified NGOs and volunteers, or help you navigate to any portal.\n\n*(Note: Live Gemini Edge Function \`ai-assistant\` returned unavailable/not deployed — using local fallback.)*`,
       followUps: ['How does Share Dish work?', 'Open my dashboard', 'Show available food'],
     };
   },

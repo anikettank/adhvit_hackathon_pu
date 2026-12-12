@@ -103,6 +103,9 @@ export function useVoiceAssistant() {
         if (code === 'not-allowed' || code === 'service-not-allowed') {
           setErrorMessage('Microphone permission denied. Please allow mic access or type below.');
           setVoiceState('permission_denied');
+        } else if (code === 'no-speech') {
+          setErrorMessage('No speech heard — tap the mic and speak clearly, or type your query below.');
+          setVoiceState('idle');
         } else {
           setErrorMessage(`Voice recognition error (${code}).`);
           setVoiceState('error');
