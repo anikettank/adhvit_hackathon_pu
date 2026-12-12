@@ -3,7 +3,7 @@
  * non-blocking Supabase reads/writes when a real Supabase Auth session is active.
  */
 import { supabase, isSupabaseConfigured } from '@/lib/supabase';
-import { DietaryType, FoodCategory, FoodListing, ListingStatus } from '@/types';
+import { DietaryType, FoodCategory, FoodListing, ListingStatus, Organisation } from '@/types';
 
 const CATEGORY_TO_DB: Record<FoodCategory, string> = {
   'Cooked Meals': 'cooked_meals',
@@ -311,4 +311,79 @@ export async function claimVolunteerTaskInSupabase(taskId: string): Promise<{ er
   if (!isSupabaseConfigured || !supabase || !isUuid(taskId)) return {};
   const { error } = await supabase.rpc('claim_volunteer_task', { p_task_id: taskId });
   return error ? { error: error.message } : {};
+}
+
+
+export async function fetchVerifiedOrganisationsFromSupabase(): Promise<Organisation[]> {
+  if (!isSupabaseConfigured || !supabase) return [];
+  const { data } = await supabase
+    .from('organisations')
+    .select('*')
+    .order('created_at', { ascending: false });
+  if (!data) return [];
+  return data.map((row) => {
+    const rawType = String(row.organisation_type || 'restaurant');
+    const isNgo = ['ngo', 'shelter', 'community_kitchen', 'food_bank'].includes(rawType);
+    const mappedType: Organisation['type'] =
+      rawType === 'event_organiser'
+        ? 'event'
+        : rawType === 'food_bank'
+        ? 'ngo'
+        : (['ngo', 'restaurant', 'hotel', 'hostel', 'canteen', 'event', 'shelter', 'community_kitchen'].includes(
+            rawType
+          )
+            ? (rawType as Organisation['type'])
+            : isNgo
+            ? 'ngo'
+            : 'restaurant');
+    return {
+      id: String(row.id),
+      name: String(row.organisation_name || 'Organisation'),
+      role: (isNgo ? 'ngo' : 'provider') as 'provider' | 'ngo',
+      type: mappedType,
+      category: rawType,
+      description: String(row.description || ''),
+      contactPerson: String(row.organisation_name || ''),
+      email: String(row.email || ''),
+      phone: String(row.phone || ''),
+      address: String(row.address || ''),
+      city: String(row.city || ''),
+      lat: Number(row.latitude || 12.9716),
+      lng: Number(row.longitude || 77.5946),
+      operatingHours: String(row.operating_hours || '09:00 - 22:00'),
+      registrationNumber: String(row.registration_number || ''),
+      verificationStatus:
+        (row.verification_status as 'pending' | 'verified' | 'rejected' | 'suspended') || 'pending',
+      submittedAt: String(row.created_at || new Date().toISOString()),
+      documents: Array.isArray(row.verification_documents)
+        ? (row.verification_documents as unknown[]).map((d) =>
+            typeof d === 'string'
+              ? { name: d, type: 'document', verified: true }
+              : (d as { name: string; type: string; verified: boolean })
+          )
+        : [],
+      joinedAt: String(row.created_at || new Date().toISOString()).split('T')[0],
+      maxStorageCapacityKg: row.storage_capacity ? Number(row.storage_capacity) : undefined,
+    };
+  });
+}
+
+export async function fetchNotificationsFromSupabase(userId: string) {
+  if (!isSupabaseConfigured || !supabase || !isUuid(userId)) return [];
+  const { data } = await supabase
+    .from('notifications')
+    .select('*')
+    .eq('user_id', userId)
+    .order('created_at', { ascending: false })
+    .limit(30);
+  if (!data) return [];
+  return data.map((n) => ({
+    id: String(n.id),
+    role: 'all' as const,
+    title: String(n.title || ''),
+    message: String(n.message || ''),
+    type: 'info' as const,
+    read: Boolean(n.is_read),
+    createdAt: String(n.created_at || new Date().toISOString()),
+  }));
 }

@@ -29,6 +29,8 @@ import { isSupabaseConfigured, supabase } from '@/lib/supabase';
 import {
   claimVolunteerTaskInSupabase,
   createReservationInSupabase,
+  fetchNotificationsFromSupabase,
+  fetchVerifiedOrganisationsFromSupabase,
   insertListingToSupabase,
   isUuid,
   mapDbListingToFrontend,
@@ -191,10 +193,16 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
         .eq('owner_id', session.user.id)
         .maybeSingle();
 
-      const { data: dbListings } = await supabase!
-        .from('food_listings')
-        .select('*, organisations(organisation_name)')
-        .order('created_at', { ascending: false });
+      const [dbListingsRes, dbOrgs, dbNotifications] = await Promise.all([
+        supabase!
+          .from('food_listings')
+          .select('*, organisations(organisation_name)')
+          .order('created_at', { ascending: false }),
+        fetchVerifiedOrganisationsFromSupabase(),
+        fetchNotificationsFromSupabase(session.user.id),
+      ]);
+
+      const dbListings = dbListingsRes.data;
 
       if (cancelled) return;
 
@@ -209,7 +217,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
               role: profile.role,
               organisationId: org?.id,
               organisationName: org?.organisation_name,
-              location: org?.city || 'Bengaluru',
+              location: org?.city || 'Local Hub',
               status: profile.account_status === 'suspended' ? 'inactive' : 'active',
               verificationStatus: org?.verification_status || 'verified',
               joinedAt: profile.created_at?.split('T')[0] || '2026-12-12',
@@ -219,12 +227,20 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
           dbListings && dbListings.length > 0
             ? dbListings.map((row) => mapDbListingToFrontend(row as Record<string, unknown>))
             : prev.listings,
+        organisations: dbOrgs.length > 0 ? dbOrgs : prev.organisations,
+        notifications: dbNotifications.length > 0 ? dbNotifications : prev.notifications,
       }));
     };
 
     void hydrateFromSupabase();
+    const { data: authListener } = supabase.auth.onAuthStateChange((event) => {
+      if (event === 'SIGNED_IN' || event === 'TOKEN_REFRESHED') {
+        void hydrateFromSupabase();
+      }
+    });
     return () => {
       cancelled = true;
+      authListener.subscription.unsubscribe();
     };
   }, []);
 
