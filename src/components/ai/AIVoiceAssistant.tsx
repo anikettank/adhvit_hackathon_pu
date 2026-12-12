@@ -2,10 +2,10 @@
  * Full Voice Assistant overlay modal accessible from the chatbot mic or global voice button.
  * Shows live transcription, AI transcript, 7 voice states, quick voice commands, and history.
  */
-import React from 'react';
+import React, { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { AnimatePresence, motion } from 'framer-motion';
-import { AlertCircle, X } from 'lucide-react';
+import { AlertCircle, Send, X } from 'lucide-react';
 import { Button } from '@/components/common/Button';
 import { useVoiceAssistant } from '@/hooks/useVoiceAssistant';
 import { VoiceWaveform } from './VoiceWaveform';
@@ -25,6 +25,7 @@ export const AIVoiceAssistant: React.FC<{
 }> = ({ open, onClose }) => {
   const navigate = useNavigate();
   const voice = useVoiceAssistant();
+  const [typedVoiceInput, setTypedVoiceInput] = useState('');
 
   const handleClose = () => {
     voice.stopListening();
@@ -52,7 +53,7 @@ export const AIVoiceAssistant: React.FC<{
             <div className="flex items-center justify-between">
               <div>
                 <h2 className="font-heading text-lg font-bold text-foreground">
-                  FoodBridge Voice Assistant (Demo)
+                  ShareDish Voice Assistant
                 </h2>
                 <p className="text-xs capitalize text-[#BC6C29] font-semibold">
                   State: {voice.voiceState.replace('_', ' ')}
@@ -124,11 +125,30 @@ export const AIVoiceAssistant: React.FC<{
               </div>
             )}
 
-            <div>
+            <div className="space-y-2.5">
+              <form
+                onSubmit={(e) => {
+                  e.preventDefault();
+                  if (!typedVoiceInput.trim()) return;
+                  void voice.simulateVoiceQuery(typedVoiceInput);
+                  setTypedVoiceInput('');
+                }}
+                className="flex gap-2"
+              >
+                <input
+                  value={typedVoiceInput}
+                  onChange={(e) => setTypedVoiceInput(e.target.value)}
+                  placeholder="Type to speak or ask ShareDish Voice..."
+                  className="flex-1 rounded-xl border border-input bg-background px-3 py-2 text-xs text-foreground"
+                />
+                <Button type="submit" size="sm" aria-label="Send voice query">
+                  <Send className="h-3.5 w-3.5" />
+                </Button>
+              </form>
               <p className="text-[11px] font-semibold uppercase text-muted-foreground">
-                Quick Voice Commands (Demo Fallback)
+                Quick Voice Commands
               </p>
-              <div className="mt-2 flex flex-wrap gap-1.5">
+              <div className="flex flex-wrap gap-1.5">
                 {QUICK_COMMANDS.map((cmd) => (
                   <button
                     key={cmd}

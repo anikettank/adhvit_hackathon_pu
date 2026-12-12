@@ -53,62 +53,91 @@ export const AboutPage: React.FC = () => {
         </div>
       </section>
 
-      <section className="bg-card py-20">
+      <section className="border-b border-border bg-card py-20">
         <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
-          <StaggerContainer className="grid gap-8 md:grid-cols-3">
-            {[
-              {
-                icon: Target,
-                title: 'Our Mission',
-                desc: 'Make surplus food redistribution as effortless as ordering a delivery—while upholding strict hygiene, temperature, and allergen transparency.',
-              },
-              {
-                icon: Globe2,
-                title: 'Our Vision',
-                desc: 'Cities where zero edible food enters landfills and every verified community kitchen has predictable access to wholesome surplus.',
-              },
-              {
-                icon: ShieldCheck,
-                title: 'Our Approach',
-                desc: 'Combine AI-assisted listing speed, partial batch reservations, and QR-verified volunteer handoffs into one accountable ecosystem.',
-              },
-            ].map((item) => (
-              <StaggerItem key={item.title}>
-                <div className="h-full rounded-2xl border border-border bg-ivory/70 p-7 dark:bg-muted/30">
-                  <div className="flex h-11 w-11 items-center justify-center rounded-xl bg-forest text-ivory">
-                    <item.icon className="h-5 w-5" />
+          <div className="grid gap-12 lg:grid-cols-12">
+            <div className="lg:col-span-4">
+              <span className="font-mono text-xs font-bold uppercase tracking-[0.2em] text-[#BC6C29]">
+                Core Principles
+              </span>
+              <h2 className="mt-2 font-heading text-3xl font-bold text-foreground">
+                Built for Real Kitchen Logistics, Not Guesswork.
+              </h2>
+            </div>
+            <div className="divide-y divide-border lg:col-span-8">
+              {[
+                {
+                  num: '01',
+                  icon: Target,
+                  title: 'Our Mission',
+                  desc: 'Make surplus food redistribution as effortless as ordering a delivery—while upholding strict hygiene, temperature, and allergen transparency.',
+                },
+                {
+                  num: '02',
+                  icon: Globe2,
+                  title: 'Our Vision',
+                  desc: 'Cities where zero edible food enters landfills and every verified community kitchen has predictable access to wholesome surplus.',
+                },
+                {
+                  num: '03',
+                  icon: ShieldCheck,
+                  title: 'Our Approach',
+                  desc: 'Combine AI-assisted listing speed, partial batch reservations, and QR-verified volunteer handoffs into one accountable ecosystem.',
+                },
+              ].map((item) => (
+                <div key={item.num} className="grid gap-4 py-7 first:pt-0 last:pb-0 sm:grid-cols-12 sm:items-start">
+                  <div className="flex items-center gap-3 sm:col-span-4">
+                    <span className="font-mono text-sm font-bold text-[#BC6C29]">{item.num}</span>
+                    <item.icon className="h-5 w-5 text-[#29505B] dark:text-[#D8E1E3]" />
+                    <h3 className="font-heading text-lg font-bold text-foreground">{item.title}</h3>
                   </div>
-                  <h2 className="mt-5 font-heading text-xl font-bold text-foreground">{item.title}</h2>
-                  <p className="mt-2.5 text-sm leading-relaxed text-muted-foreground">{item.desc}</p>
+                  <p className="text-sm leading-relaxed text-muted-foreground sm:col-span-8">
+                    {item.desc}
+                  </p>
                 </div>
-              </StaggerItem>
-            ))}
-          </StaggerContainer>
+              ))}
+            </div>
+          </div>
         </div>
       </section>
 
-      <section className="border-y border-border bg-beige/50 py-20 dark:bg-background">
+      <section className="bg-beige/40 py-20 dark:bg-background">
         <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
-          <ScrollReveal className="max-w-2xl">
-            <span className="text-xs font-semibold uppercase tracking-wider text-emerald-700 dark:text-emerald-400">
-              How the Ecosystem Works
-            </span>
-            <h2 className="mt-2 font-heading text-3xl font-bold text-foreground">
-              Four Interconnected Pillars
-            </h2>
+          <ScrollReveal className="flex flex-col justify-between gap-4 sm:flex-row sm:items-end">
+            <div>
+              <span className="font-mono text-xs font-bold uppercase tracking-[0.2em] text-[#BC6C29]">
+                How the Ecosystem Works
+              </span>
+              <h2 className="mt-2 font-heading text-3xl font-bold text-foreground">
+                Four Interconnected Portals
+              </h2>
+            </div>
           </ScrollReveal>
-          <div className="mt-10 grid gap-6 sm:grid-cols-2 lg:grid-cols-4">
+          <div className="mt-10 divide-y divide-border overflow-hidden rounded-2xl border border-border bg-card">
             {[
-              { icon: Users, title: 'Providers', text: 'Hotels, restaurants, hostels, and event caterers.' },
-              { icon: HeartHandshake, title: 'Verified NGOs', text: 'Shelters, food banks, and community kitchens.' },
-              { icon: Leaf, title: 'Volunteers', text: 'Local riders & drivers with insulated bags.' },
-              { icon: ShieldCheck, title: 'Operations Admin', text: 'Organisation verification, safety & dispute resolution.' },
+              { icon: Users, title: 'Food Providers', text: 'Hotels, restaurants, hostels, and event caterers.', to: '/for-providers' },
+              { icon: HeartHandshake, title: 'Verified NGOs', text: 'Shelters, food banks, and community kitchens.', to: '/for-ngos' },
+              { icon: Leaf, title: 'Volunteer Fleet', text: 'Local riders & drivers with insulated bags.', to: '/for-volunteers' },
+              { icon: ShieldCheck, title: 'Operations Admin', text: 'Organisation verification, safety & dispute resolution.', to: '/login?role=admin' },
             ].map((pillar) => (
-              <div key={pillar.title} className="rounded-2xl border border-border bg-card p-6">
-                <pillar.icon className="h-6 w-6 text-emerald" />
-                <h3 className="mt-4 font-heading text-base font-bold text-foreground">{pillar.title}</h3>
-                <p className="mt-1.5 text-sm text-muted-foreground">{pillar.text}</p>
-              </div>
+              <Link
+                key={pillar.title}
+                to={pillar.to}
+                className="flex flex-col justify-between gap-3 px-6 py-5 transition hover:bg-muted/40 sm:flex-row sm:items-center"
+              >
+                <div className="flex items-center gap-4">
+                  <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-[#29505B]/10 text-[#29505B] dark:bg-white/10 dark:text-[#D8E1E3]">
+                    <pillar.icon className="h-5 w-5" />
+                  </div>
+                  <div>
+                    <h3 className="font-heading text-base font-bold text-foreground">{pillar.title}</h3>
+                    <p className="text-sm text-muted-foreground">{pillar.text}</p>
+                  </div>
+                </div>
+                <span className="inline-flex items-center gap-1 text-xs font-semibold text-[#BC6C29]">
+                  Open Portal <ArrowRight className="h-3.5 w-3.5" />
+                </span>
+              </Link>
             ))}
           </div>
         </div>

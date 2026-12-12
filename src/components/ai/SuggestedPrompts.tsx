@@ -13,7 +13,7 @@ const PROMPTS_BY_ROLE: Record<UserRole | 'guest', string[]> = {
   ngo: ['Show available food', 'Show my reservations', 'Show my impact report'],
   volunteer: ['Show my upcoming tasks', 'How does QR verification work?', 'Open notifications'],
   admin: ['Show my impact report', 'Which NGOs can accept 100 meals nearby?', 'Open notifications'],
-  guest: ['How does FoodBridge work?', 'Open my dashboard', 'Namaste, madad chahiye'],
+  guest: ['How does Share Dish work?', 'Open my dashboard', 'Namaste, madad chahiye'],
 };
 
 export const SuggestedPrompts: React.FC<{

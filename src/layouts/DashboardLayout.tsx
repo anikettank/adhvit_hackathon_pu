@@ -300,7 +300,7 @@ export const DashboardLayout: React.FC<{ role: UserRole }> = ({ role }) => {
 
             <nav aria-label="Breadcrumb" className="hidden items-center gap-1.5 text-xs sm:flex">
               <Link to="/" className="text-muted-foreground hover:text-foreground">
-                FoodBridge
+                ShareDish
               </Link>
               {segments.map((seg, i) => (
                 <React.Fragment key={seg + i}>
@@ -398,7 +398,7 @@ export const DashboardLayout: React.FC<{ role: UserRole }> = ({ role }) => {
                     {activeUser.name}
                   </p>
                   <p className="mt-0.5 text-[10px] capitalize text-emerald-700 dark:text-emerald-400">
-                    {role} (Demo)
+                    {role} Portal
                   </p>
                 </div>
               </button>

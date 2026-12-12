@@ -21,11 +21,17 @@ export function matchVoiceCommand(
     };
   }
 
-  if (q.includes('available food') || q.includes('show food') || q.includes('khana dikhao')) {
+  if (
+    q.includes('available food') ||
+    q.includes('show food') ||
+    q.includes('food listing') ||
+    q.includes('my listings') ||
+    q.includes('khana dikhao')
+  ) {
     return {
       id: 'cmd-discover',
-      label: 'Open Available Food Discovery',
-      route: role === 'ngo' ? '/ngo/discover' : role === 'provider' ? '/provider/listings' : '/ngo/discover',
+      label: role === 'provider' ? 'Open My Food Listings' : 'Open Available Food Discovery',
+      route: role === 'provider' ? '/provider/listings' : role === 'admin' ? '/admin/listings' : '/ngo/discover',
       requiresConfirmation: true,
     };
   }

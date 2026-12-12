@@ -19,7 +19,7 @@ import { StoriesSection } from '@/sections/StoriesSection';
 import { FinalCtaSection } from '@/sections/FinalCtaSection';
 
 export const LandingPage: React.FC = () => {
-  const { listings, organisations, loginAsDemo } = useApp();
+  const { currentUser, listings, organisations } = useApp();
   const navigate = useNavigate();
   const prefersReduced = useReducedMotion();
 
@@ -45,8 +45,11 @@ export const LandingPage: React.FC = () => {
   }, [prefersReduced]);
 
   const handleQuickRole = (role: UserRole) => {
-    loginAsDemo(role);
-    navigate(`/${role}`);
+    if (currentUser && currentUser.role === role) {
+      navigate(role === 'provider' ? '/provider/create' : role === 'ngo' ? '/ngo/discover' : `/${role}`);
+      return;
+    }
+    navigate(`/login?role=${role}`);
   };
 
   return (

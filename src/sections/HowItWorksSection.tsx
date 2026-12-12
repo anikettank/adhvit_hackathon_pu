@@ -33,6 +33,7 @@ const STEPS = [
 
 export const HowItWorksSection: React.FC = () => {
   const containerRef = useRef<HTMLDivElement>(null);
+  const manualLockUntilRef = useRef<number>(0);
   const prefersReduced = useReducedMotion();
   const [activeStep, setActiveStep] = useState(0);
 
@@ -42,11 +43,16 @@ export const HowItWorksSection: React.FC = () => {
   });
 
   useMotionValueEvent(scrollYProgress, 'change', (latest) => {
-    if (prefersReduced) return;
+    if (prefersReduced || Date.now() < manualLockUntilRef.current) return;
     if (latest < 0.34) setActiveStep(0);
     else if (latest < 0.68) setActiveStep(1);
     else setActiveStep(2);
   });
+
+  const handleSelectStep = (idx: number) => {
+    manualLockUntilRef.current = Date.now() + 2500;
+    setActiveStep(idx);
+  };
 
   const current = STEPS[activeStep];
   const ActiveIcon = current.icon;
@@ -73,7 +79,7 @@ export const HowItWorksSection: React.FC = () => {
                   <button
                     key={item.step}
                     type="button"
-                    onClick={() => setActiveStep(idx)}
+                    onClick={() => handleSelectStep(idx)}
                     className={cn(
                       'w-full rounded-2xl border p-5 text-left transition-all duration-300',
                       isActive

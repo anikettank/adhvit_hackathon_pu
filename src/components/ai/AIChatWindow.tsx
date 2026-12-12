@@ -70,9 +70,9 @@ export const AIChatWindow: React.FC<{
             <Sparkles className="h-4 w-4" />
           </div>
           <div>
-            <p className="font-heading text-sm font-bold leading-none">FoodBridge AI</p>
+            <p className="font-heading text-sm font-bold leading-none">ShareDish AI</p>
             <p className="mt-0.5 text-[10px] capitalize text-[#D8E1E3]/80">
-              {chat.role} assistant • Demo AI
+              {chat.role} assistant • Gemini Ready
             </p>
           </div>
         </div>

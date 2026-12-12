@@ -135,28 +135,62 @@ export const chatService = {
       };
     }
 
-    // 4. Optional backend Edge Function call for general queries when Supabase is configured
-    if (isSupabaseConfigured && supabase && lower.includes('suggest')) {
+    // 4. Call live Gemini AI Edge Function ("ai-assistant") when Supabase is configured
+    if (isSupabaseConfigured && supabase) {
       try {
-        const { data } = await supabase.functions.invoke('generate-ai-listing-suggestions', {
-          body: { foodName: userMessage, description: '' },
+        const verifiedNgosSummary = ctx.organisations
+          .filter((o) => o.role === 'ngo' && o.verificationStatus === 'verified')
+          .slice(0, 6)
+          .map((o) => `${o.name} (${o.city}, cap ${o.maxStorageCapacityKg || 150}kg)`);
+
+        const { data, error } = await supabase.functions.invoke<{
+          success?: boolean;
+          reply?: string;
+        }>('ai-assistant', {
+          body: {
+            message: userMessage,
+            context: {
+              role: ctx.role,
+              pathname: ctx.pathname,
+              userName: ctx.userName,
+              activeListingsCount: ctx.listings.filter((l) => l.status === 'active').length,
+              pendingReservationsCount: ctx.reservations.filter((r) => r.status === 'pending').length,
+              openTasksCount: ctx.volunteerTasks.filter((t) => t.status === 'open').length,
+              verifiedNgosSummary,
+            },
+          },
         });
-        if (data?.success && data.data) {
+
+        if (!error && data?.success && data.reply) {
           return {
-            text: `**AI Suggestion (${data.data.source}):**\n- **Title:** ${data.data.suggestedTitle}\n- **Category:** ${data.data.suggestedCategory}\n- **Description:** ${data.data.suggestedDescription}`,
-            followUps: ['Create a food listing', 'Check food safety rules'],
+            text: data.reply,
+            followUps: ['Create a food listing', 'Show available food', 'Show my impact report'],
           };
         }
       } catch {
-        // Fall through cleanly to local demo assistant
+        // Fall through cleanly if Edge Function is not yet deployed
       }
     }
 
     // 5. Hinglish / Hindi greeting support
     if (lower.includes('namaste') || lower.includes('kaise') || lower.includes('madad') || lower.includes('hindi')) {
       return {
-        text: `Namaste **${ctx.userName}**! Main **FoodBridge Demo Assistant** hoon (${ctx.role.toUpperCase()} mode).\n\nAap mujhse English, Hindi ya Hinglish mein pooch sakte hain:\n- *"I have 40 vegetarian lunch boxes available until 6 PM"*\n- *"Which NGOs can accept 100 meals nearby?"*\n- *"Open my dashboard"* ya *"Show available food"*`,
+        text: `Namaste **${ctx.userName}**! Main **ShareDish AI** hoon (${ctx.role.toUpperCase()} mode).\n\nAap mujhse English, Hindi ya Hinglish mein pooch sakte hain:\n- *"I have 40 vegetarian lunch boxes available until 6 PM"*\n- *"Which NGOs can accept 100 meals nearby?"*\n- *"Open my dashboard"* ya *"Show available food"*`,
         followUps: ['Open my dashboard', 'Show available food'],
+      };
+    }
+
+    if (lower.includes('how') || lower.includes('work') || lower.includes('share dish') || lower.includes('foodbridge')) {
+      return {
+        text: `**How Share Dish Works:**\n1. **Providers** (restaurants, hotels, hostels) list surplus edible food with prep time and safety declarations.\n2. **Verified NGOs** discover nearby batches on the live map and reserve exact portions.\n3. **Volunteers** pick up from the kitchen and confirm delivery at the shelter using QR verification.`,
+        followUps: ['Open my dashboard', 'Show available food'],
+      };
+    }
+
+    if (lower.includes('qr') || lower.includes('safety') || lower.includes('verify')) {
+      return {
+        text: `**QR Handover & Food Safety:**\n- Providers must confirm preparation time, packaging, storage temperature, and allergen info.\n- Volunteers scan or enter the reservation's QR token at pickup and delivery so every handover is verified.`,
+        followUps: ['Open my dashboard', 'Show my reservations'],
       };
     }
 
@@ -165,14 +199,14 @@ export const chatService = {
       const activeCount = ctx.listings.filter((l) => l.status === 'active').length;
       const pendingRes = ctx.reservations.filter((r) => r.status === 'pending').length;
       return {
-        text: `**Provider Assistant (Demo)** — You are on \`${ctx.pathname}\`.\n\n- **Active Listings:** ${activeCount}\n- **Pending NGO Reservations:** ${pendingRes}\n\nDescribe any surplus food (e.g., *"40 vegetarian lunch boxes until 6 PM"*) and I will draft a listing preview for you.`,
+        text: `**ShareDish Provider Assistant** — You are on \`${ctx.pathname}\`.\n\n- **Active Listings:** ${activeCount}\n- **Pending NGO Reservations:** ${pendingRes}\n\nDescribe any surplus food (e.g., *"40 vegetarian lunch boxes until 6 PM"*) and I will draft a listing preview for you.`,
         followUps: ['Create a food listing', 'Which NGOs can accept 100 meals nearby?', 'Show my reservations'],
       };
     }
 
     if (ctx.role === 'ngo') {
       return {
-        text: `**NGO Assistant (Demo)** — You are on \`${ctx.pathname}\`.\n\n- **Available Surplus Batches:** ${ctx.listings.length}\n- **Your Active Reservations:** ${ctx.reservations.filter((r) => r.status !== 'delivered' && r.status !== 'cancelled').length}\n\nAsk me to open food discovery, check reservations, or view your impact report.`,
+        text: `**ShareDish NGO Assistant** — You are on \`${ctx.pathname}\`.\n\n- **Available Surplus Batches:** ${ctx.listings.length}\n- **Your Active Reservations:** ${ctx.reservations.filter((r) => r.status !== 'delivered' && r.status !== 'cancelled').length}\n\nAsk me to open food discovery, check reservations, or view your impact report.`,
         followUps: ['Show available food', 'Show my reservations', 'Show my impact report'],
       };
     }
@@ -181,7 +215,7 @@ export const chatService = {
       const openTasks = ctx.volunteerTasks.filter((t) => t.status === 'open').length;
       const activeTasks = ctx.volunteerTasks.filter((t) => t.status !== 'open' && t.status !== 'delivered' && t.status !== 'cancelled').length;
       return {
-        text: `**Volunteer Assistant (Demo)** — You are on \`${ctx.pathname}\`.\n\n- **Open Nearby Tasks:** ${openTasks}\n- **Your Active Pickups:** ${activeTasks}\n\nI can guide you through QR pickup verification or open your upcoming assignments.`,
+        text: `**ShareDish Volunteer Assistant** — You are on \`${ctx.pathname}\`.\n\n- **Open Nearby Tasks:** ${openTasks}\n- **Your Active Pickups:** ${activeTasks}\n\nI can guide you through QR pickup verification or open your upcoming assignments.`,
         followUps: ['Show my upcoming tasks', 'How does QR verification work?', 'Open notifications'],
       };
     }
@@ -189,14 +223,14 @@ export const chatService = {
     if (ctx.role === 'admin') {
       const pendingOrgs = ctx.organisations.filter((o) => o.verificationStatus === 'pending').length;
       return {
-        text: `**Admin Operations Assistant (Demo)** — You are on \`${ctx.pathname}\`.\n\n- **Pending Org Verifications:** ${pendingOrgs}\n- **Total Listings Tracked:** ${ctx.listings.length}\n\nAsk me to summarise verification workflows, complaints, or analytics.`,
+        text: `**ShareDish Admin Assistant** — You are on \`${ctx.pathname}\`.\n\n- **Pending Org Verifications:** ${pendingOrgs}\n- **Total Listings Tracked:** ${ctx.listings.length}\n\nAsk me to summarise verification workflows, complaints, or analytics.`,
         followUps: ['Show my impact report', 'Open notifications', 'Which NGOs can accept 100 meals nearby?'],
       };
     }
 
     return {
-      text: `Welcome to **FoodBridge**! I am your **Demo AI Assistant**.\n\nI can explain how FoodBridge rescues surplus food from restaurants to verified NGOs and volunteers, or help you sign in to test any role.`,
-      followUps: ['Open my dashboard', 'Show available food'],
+      text: `Welcome to **Share Dish**! I am **ShareDish AI**.\n\nI can explain how Share Dish rescues surplus food from restaurants to verified NGOs and volunteers, or help you navigate to any portal.`,
+      followUps: ['How does Share Dish work?', 'Open my dashboard', 'Show available food'],
     };
   },
 };
