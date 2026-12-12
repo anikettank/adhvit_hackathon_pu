@@ -12,47 +12,55 @@ export const Logo: React.FC<{
     <div className={cn('inline-flex items-center gap-2.5 group', className)}>
       <div
         className={cn(
-          'flex h-9 w-9 items-center justify-center rounded-xl transition-transform duration-200 group-hover:scale-105',
-          variant === 'dark' ? 'bg-forest text-ivory' : 'bg-mint text-forest'
+          'relative flex h-9 w-9 items-center justify-center rounded-xl shadow-sm transition-transform duration-200 group-hover:scale-105',
+          variant === 'dark'
+            ? 'bg-[#29505B] text-[#FAF7F2] dark:bg-[#BC6C29] dark:text-white'
+            : 'bg-[#FAF7F2] text-[#29505B]'
         )}
       >
         <svg
-          width="20"
-          height="20"
+          width="22"
+          height="22"
           viewBox="0 0 24 24"
           fill="none"
           aria-hidden="true"
           className="stroke-current"
         >
+          {/* Shared Dish Bowl */}
           <path
-            d="M4 16C4 11.5817 7.58172 8 12 8C16.4183 8 20 11.5817 20 16"
-            strokeWidth="2.2"
-            strokeLinecap="round"
-          />
-          <path
-            d="M12 8C12 5.23858 14.2386 3 17 3C17 5.76142 14.7614 8 12 8Z"
+            d="M4 13.5C4 17.6421 7.58172 20 12 20C16.4183 20 20 17.6421 20 13.5H4Z"
             fill="currentColor"
-            fillOpacity="0.25"
-            strokeWidth="1.8"
+            fillOpacity="0.2"
+            strokeWidth="2"
             strokeLinejoin="round"
           />
-          <path d="M2 19H22" strokeWidth="2.2" strokeLinecap="round" />
+          {/* Rising Leaf / Sharing Arc */}
+          <path
+            d="M8.5 10C8.5 7.5 10.2 5.5 12 4.5C13.8 5.5 15.5 7.5 15.5 10"
+            strokeWidth="1.9"
+            strokeLinecap="round"
+          />
+          <circle cx="12" cy="9.5" r="1.4" fill="#BC6C29" stroke="none" />
         </svg>
       </div>
       <div className="flex flex-col">
         <span
           className={cn(
-            'font-heading text-lg font-bold tracking-tight leading-none',
-            variant === 'dark' ? 'text-foreground' : 'text-ivory'
+            'font-heading text-lg font-extrabold tracking-tight leading-none',
+            variant === 'dark'
+              ? 'text-[#29505B] dark:text-[#D8E1E3]'
+              : 'text-[#FAF7F2]'
           )}
         >
-          Food<span className="text-emerald">Bridge</span>
+          Share<span className="text-[#BC6C29]">Dish</span>
         </span>
         {showTagline && (
           <span
             className={cn(
-              'text-[10px] font-medium tracking-wide mt-0.5',
-              variant === 'dark' ? 'text-muted-foreground' : 'text-mint/80'
+              'mt-0.5 text-[10px] font-medium tracking-wide',
+              variant === 'dark'
+                ? 'text-[#4B6168] dark:text-[#D8E1E3]/70'
+                : 'text-[#D8E1E3]/80'
             )}
           >
             Good Food. Right Place. Zero Waste.
@@ -62,5 +70,11 @@ export const Logo: React.FC<{
     </div>
   );
 
-  return to ? <Link to={to}>{content}</Link> : content;
+  return to ? (
+    <Link to={to} className="focus:outline-none focus-visible:ring-2 focus-visible:ring-ring rounded-lg">
+      {content}
+    </Link>
+  ) : (
+    content
+  );
 };

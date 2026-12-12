@@ -24,7 +24,7 @@ export const HeroSection: React.FC<HeroSectionProps> = ({ onQuickRole }) => {
   const opacity = useTransform(scrollYProgress, [0, 0.8], [1, 0]);
 
   return (
-    <Section className="relative flex min-h-[100svh] items-center justify-center bg-[#D8E1E3] pt-20 pb-16 text-[#1D2C31]">
+    <Section className="relative flex min-h-[100svh] items-center justify-center bg-[#D8E1E3] pt-20 pb-16 text-[#1D2C31] dark:bg-[#0F1E23] dark:text-[#D8E1E3]">
       <div ref={containerRef} className="relative w-full">
         {/* Ambient Boho Chic Gradient Blobs */}
         <motion.div
@@ -45,20 +45,20 @@ export const HeroSection: React.FC<HeroSectionProps> = ({ onQuickRole }) => {
             style={prefersReduced ? undefined : { y: textY }}
             className="lg:col-span-7 space-y-6"
           >
-            <div className="inline-flex items-center gap-2 rounded-full border border-[#29505B]/20 bg-white/75 px-4 py-1.5 text-xs font-semibold text-[#29505B] shadow-subtle backdrop-blur-md">
+            <div className="inline-flex items-center gap-2 rounded-full border border-[#29505B]/20 bg-white/75 px-4 py-1.5 text-xs font-semibold text-[#29505B] shadow-subtle backdrop-blur-md dark:border-white/15 dark:bg-[#162A30]/80 dark:text-[#D8E1E3]">
               <Sparkles className="h-3.5 w-3.5 text-[#BC6C29]" />
               Zero Waste • SDG 1 &amp; SDG 2 Community Food Rescue
             </div>
 
-            <h1 className="font-display text-4xl font-bold tracking-tight text-[#29505B] sm:text-6xl lg:text-[4.25rem] lg:leading-[1.05]">
+            <h1 className="font-display text-4xl font-bold tracking-tight text-[#29505B] dark:text-[#D8E1E3] sm:text-6xl lg:text-[4.25rem] lg:leading-[1.05]">
               <SplitText
                 text="Share Surplus Meals. Nourish Communities."
                 highlightWords={['Surplus', 'Nourish']}
               />
             </h1>
 
-            <p className="max-w-xl text-base leading-relaxed text-[#29505B]/80 sm:text-lg">
-              FoodBridge connects restaurants, hostels, and event kitchens with nearby NGOs,
+            <p className="max-w-xl text-base leading-relaxed text-[#29505B]/80 dark:text-[#D8E1E3]/80 sm:text-lg">
+              Share Dish connects restaurants, hostels, and event kitchens with nearby NGOs,
               community shelters, and volunteer drivers—turning extra food into hope on a live map.
             </p>
 
@@ -73,7 +73,7 @@ export const HeroSection: React.FC<HeroSectionProps> = ({ onQuickRole }) => {
               </MagneticButton>
             </div>
 
-            <div className="flex flex-wrap items-center gap-6 pt-3 text-xs font-semibold text-[#29505B]/75">
+            <div className="flex flex-wrap items-center gap-6 pt-3 text-xs font-semibold text-[#29505B]/75 dark:text-[#D8E1E3]/75">
               <span className="inline-flex items-center gap-1.5">
                 <ShieldCheck className="h-4 w-4 text-[#BC6C29]" />
                 Verified NGOs &amp; Safety Checks
@@ -95,15 +95,15 @@ export const HeroSection: React.FC<HeroSectionProps> = ({ onQuickRole }) => {
             className="lg:col-span-5"
           >
             <GlassCard glow className="relative overflow-hidden p-6">
-              <div className="flex items-center justify-between text-xs text-[#29505B]/70">
+              <div className="flex items-center justify-between text-xs text-[#29505B]/70 dark:text-[#D8E1E3]/70">
                 <span className="inline-flex items-center gap-2 font-mono font-bold uppercase tracking-wider text-[#BC6C29]">
                   <span className="h-2 w-2 rounded-full bg-[#BC6C29] animate-pulse" />
-                  Live Sharing Feed (Demo)
+                  Live Sharing Feed
                 </span>
-                <span className="font-medium">Indiranagar • 2.4 km</span>
+                <span className="font-medium">Active Network • 2.4 km</span>
               </div>
 
-              <div className="my-5 rounded-xl border border-[#29505B]/15 bg-[#D8E1E3]/55 p-4">
+              <div className="my-5 rounded-xl border border-[#29505B]/15 bg-[#D8E1E3]/55 p-4 dark:border-white/10 dark:bg-[#0F1E23]/75">
                 <svg viewBox="0 0 360 160" className="h-36 w-full" aria-hidden="true">
                   <defs>
                     <linearGradient id="routeGradLight" x1="0" y1="0" x2="1" y2="0">
@@ -137,12 +137,12 @@ export const HeroSection: React.FC<HeroSectionProps> = ({ onQuickRole }) => {
               </div>
 
               <div className="grid grid-cols-2 gap-3 text-xs">
-                <div className="rounded-xl border border-[#29505B]/10 bg-[#D8E1E3]/45 p-3">
-                  <p className="text-[#29505B]/70">Fresh Surplus</p>
-                  <p className="mt-1 font-display text-lg font-bold text-[#29505B]">75 Portions</p>
+                <div className="rounded-xl border border-[#29505B]/10 bg-[#D8E1E3]/45 p-3 dark:border-white/10 dark:bg-[#0F1E23]/60">
+                  <p className="text-[#29505B]/70 dark:text-[#D8E1E3]/70">Fresh Surplus</p>
+                  <p className="mt-1 font-display text-lg font-bold text-[#29505B] dark:text-[#D8E1E3]">75 Portions</p>
                 </div>
-                <div className="rounded-xl border border-[#BC6C29]/20 bg-[#BC6C29]/10 p-3">
-                  <p className="text-[#29505B]/70">Pickup Window</p>
+                <div className="rounded-xl border border-[#BC6C29]/20 bg-[#BC6C29]/10 p-3 dark:bg-[#BC6C29]/20">
+                  <p className="text-[#29505B]/70 dark:text-[#D8E1E3]/75">Pickup Window</p>
                   <p className="mt-1 font-display text-lg font-bold text-[#BC6C29]">3.5 hrs left</p>
                 </div>
               </div>
@@ -158,7 +158,7 @@ export const HeroSection: React.FC<HeroSectionProps> = ({ onQuickRole }) => {
               document.getElementById('problem')?.scrollIntoView({ behavior: 'smooth' })
             }
             aria-label="Scroll to story"
-            className="inline-flex flex-col items-center gap-1.5 text-[11px] font-semibold uppercase tracking-[0.2em] text-[#29505B]/70 transition hover:text-[#BC6C29]"
+            className="inline-flex flex-col items-center gap-1.5 text-[11px] font-semibold uppercase tracking-[0.2em] text-[#29505B]/70 transition hover:text-[#BC6C29] dark:text-[#D8E1E3]/70"
           >
             <span>Scroll to explore</span>
             <ArrowDown className="h-4 w-4 animate-bounce text-[#BC6C29]" />

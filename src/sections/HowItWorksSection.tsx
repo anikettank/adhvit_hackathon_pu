@@ -52,14 +52,14 @@ export const HowItWorksSection: React.FC = () => {
   const ActiveIcon = current.icon;
 
   return (
-    <Section id="how-it-works" className="border-y border-[#29505B]/15 bg-[#D8E1E3]">
+    <Section id="how-it-works" className="border-y border-[#29505B]/15 bg-[#D8E1E3] dark:border-white/10 dark:bg-[#0F1E23]">
       <div ref={containerRef} className="relative lg:h-[210vh]">
         <div className="mx-auto flex max-w-7xl flex-col justify-center px-4 py-20 sm:px-6 lg:sticky lg:top-0 lg:h-screen lg:px-8">
           <div className="mb-10 max-w-2xl">
             <span className="font-mono text-xs font-bold uppercase tracking-[0.2em] text-[#BC6C29]">
               02 / Scroll-Driven Workflow
             </span>
-            <h2 className="mt-2 font-display text-3xl font-bold text-[#29505B] sm:text-5xl">
+            <h2 className="mt-2 font-display text-3xl font-bold text-[#29505B] dark:text-[#D8E1E3] sm:text-5xl">
               From Kitchen Bay to Community Table.
             </h2>
           </div>
@@ -77,8 +77,8 @@ export const HowItWorksSection: React.FC = () => {
                     className={cn(
                       'w-full rounded-2xl border p-5 text-left transition-all duration-300',
                       isActive
-                        ? 'border-[#BC6C29] bg-white shadow-card'
-                        : 'border-[#29505B]/15 bg-white/50 opacity-75 hover:opacity-100'
+                        ? 'border-[#BC6C29] bg-white shadow-card dark:bg-[#1D3740]'
+                        : 'border-[#29505B]/15 bg-white/50 opacity-75 hover:opacity-100 dark:border-white/10 dark:bg-[#162A30]/70'
                     )}
                   >
                     <div className="flex items-center justify-between gap-3">
@@ -86,18 +86,22 @@ export const HowItWorksSection: React.FC = () => {
                         <div
                           className={cn(
                             'flex h-10 w-10 items-center justify-center rounded-xl transition-colors',
-                            isActive ? 'bg-[#BC6C29] text-white' : 'bg-[#29505B]/10 text-[#29505B]'
+                            isActive
+                              ? 'bg-[#BC6C29] text-white'
+                              : 'bg-[#29505B]/10 text-[#29505B] dark:bg-white/10 dark:text-[#D8E1E3]'
                           )}
                         >
                           <Icon className="h-5 w-5" />
                         </div>
-                        <h3 className="font-display text-lg font-bold text-[#29505B]">
+                        <h3 className="font-display text-lg font-bold text-[#29505B] dark:text-[#D8E1E3]">
                           {item.title}
                         </h3>
                       </div>
                       <span className="font-mono text-xs font-bold text-[#BC6C29]">{item.step}</span>
                     </div>
-                    <p className="mt-2.5 text-sm leading-relaxed text-[#29505B]/80">{item.desc}</p>
+                    <p className="mt-2.5 text-sm leading-relaxed text-[#29505B]/80 dark:text-[#D8E1E3]/80">
+                      {item.desc}
+                    </p>
                   </button>
                 );
               })}
@@ -117,20 +121,20 @@ export const HowItWorksSection: React.FC = () => {
                       <Sparkles className="h-3.5 w-3.5" />
                       {current.badge}
                     </span>
-                    <span className="font-mono text-xs font-semibold text-[#29505B]/70">
+                    <span className="font-mono text-xs font-semibold text-[#29505B]/70 dark:text-[#D8E1E3]/70">
                       {current.metric}
                     </span>
                   </div>
 
-                  <div className="flex h-48 items-center justify-center rounded-2xl border border-[#29505B]/15 bg-[#D8E1E3]/55">
+                  <div className="flex h-48 items-center justify-center rounded-2xl border border-[#29505B]/15 bg-[#D8E1E3]/55 dark:border-white/10 dark:bg-[#0F1E23]/75">
                     <div className="flex flex-col items-center gap-3 text-center">
                       <div className="flex h-16 w-16 items-center justify-center rounded-2xl bg-[#29505B] text-[#D8E1E3] shadow-card">
                         <ActiveIcon className="h-8 w-8" />
                       </div>
-                      <p className="font-display text-xl font-bold text-[#29505B]">
+                      <p className="font-display text-xl font-bold text-[#29505B] dark:text-[#D8E1E3]">
                         Step {current.step} Active
                       </p>
-                      <p className="inline-flex items-center gap-1.5 text-xs font-medium text-[#29505B]/75">
+                      <p className="inline-flex items-center gap-1.5 text-xs font-medium text-[#29505B]/75 dark:text-[#D8E1E3]/75">
                         {activeStep === 2 ? (
                           <Recycle className="h-3.5 w-3.5 text-[#BC6C29]" />
                         ) : (

@@ -11,14 +11,14 @@ interface LiveMapSectionProps {
   listings: FoodListing[];
   organisations: Organisation[];
   onSelectListing: (id: string) => void;
-  onOpenAdmin: () => void;
+  onOpenPortal: () => void;
 }
 
 export const LiveMapSection: React.FC<LiveMapSectionProps> = ({
   listings,
   organisations,
   onSelectListing,
-  onOpenAdmin,
+  onOpenPortal,
 }) => {
   const ref = useRef<HTMLDivElement>(null);
   const prefersReduced = useReducedMotion();
@@ -31,7 +31,7 @@ export const LiveMapSection: React.FC<LiveMapSectionProps> = ({
   const opacity = useTransform(scrollYProgress, [0, 0.7], [0.55, 1]);
 
   return (
-    <Section id="live-map" className="bg-[#EEF2F3] py-24">
+    <Section id="live-map" className="bg-[#EEF2F3] py-24 dark:bg-[#13252B]">
       <div ref={ref} className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
         <div className="grid items-center gap-10 lg:grid-cols-12">
           <div className="space-y-5 lg:col-span-5">
@@ -41,19 +41,19 @@ export const LiveMapSection: React.FC<LiveMapSectionProps> = ({
               </span>
             </Reveal>
             <Reveal delay={0.08}>
-              <h2 className="font-display text-3xl font-bold text-[#29505B] sm:text-4xl">
+              <h2 className="font-display text-3xl font-bold text-[#29505B] dark:text-[#D8E1E3] sm:text-4xl">
                 Every surplus kitchen &amp; verified NGO on one live map.
               </h2>
             </Reveal>
             <Reveal delay={0.16}>
-              <p className="text-sm leading-relaxed text-[#29505B]/80 sm:text-base">
-                Inspired by hyperlocal community food sharing, FoodBridge pairs nearby kitchens with
-                shelters within minutes—preserving freshness and cutting transit emissions.
+              <p className="text-sm leading-relaxed text-[#29505B]/80 dark:text-[#D8E1E3]/80 sm:text-base">
+                Share Dish pairs nearby kitchens with shelters within minutes—use your GPS location
+                or search any area to preview pickup routes in real time.
               </p>
             </Reveal>
             <Reveal delay={0.24}>
-              <MagneticButton variant="amber" size="md" onClick={onOpenAdmin}>
-                Open Operations Control
+              <MagneticButton variant="amber" size="md" onClick={onOpenPortal}>
+                Explore NGO Discovery Portal
                 <ArrowRight className="h-4 w-4" />
               </MagneticButton>
             </Reveal>
@@ -66,8 +66,9 @@ export const LiveMapSection: React.FC<LiveMapSectionProps> = ({
             <FoodMap
               listings={listings.filter((l) => l.status === 'active')}
               organisations={organisations}
-              heightClass="h-[420px]"
+              heightClass="h-[440px]"
               onSelectListing={onSelectListing}
+              showLocationControls={true}
             />
           </motion.div>
         </div>

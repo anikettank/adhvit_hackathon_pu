@@ -20,6 +20,7 @@ import { HowItWorksPage } from '@/pages/public/HowItWorksPage';
 import { ContactPage } from '@/pages/public/ContactPage';
 import { NotFoundPage } from '@/pages/public/NotFoundPage';
 import { AccessStatusPage } from '@/pages/public/AccessStatusPage';
+import { RolePortalPage } from '@/pages/public/RolePortalPage';
 import { GlobalImpactAnalyticsPage } from '@/components/analytics/ImpactAnalyticsModule';
 
 // Auth Pages
@@ -100,6 +101,9 @@ export function App() {
                 <Route path="/" element={<LandingPage />} />
                 <Route path="/about" element={<AboutPage />} />
                 <Route path="/how-it-works" element={<HowItWorksPage />} />
+                <Route path="/for-providers" element={<RolePortalPage role="provider" />} />
+                <Route path="/for-ngos" element={<RolePortalPage role="ngo" />} />
+                <Route path="/for-volunteers" element={<RolePortalPage role="volunteer" />} />
                 <Route path="/contact" element={<ContactPage />} />
                 <Route path="/access/unauthorized" element={<AccessStatusPage variant="unauthorized" />} />
                 <Route path="/access/session-expired" element={<AccessStatusPage variant="session-expired" />} />

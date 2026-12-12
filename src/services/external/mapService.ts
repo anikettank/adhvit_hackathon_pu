@@ -1,6 +1,6 @@
 /**
- * OpenStreetMap Nominatim geocoding and browser Geolocation service.
- * Respects public rate limits and requires explicit user action for location access.
+ * OpenStreetMap Nominatim geocoding, OSRM road route preview, and browser Geolocation service.
+ * Requires no API keys, respects public rate limits, and never collects location without user action.
  */
 import { fetchWithTimeout } from '@/config/apiConfig';
 
@@ -8,6 +8,27 @@ export interface GeocodedLocation {
   displayName: string;
   lat: number;
   lng: number;
+}
+
+export interface RoutePreviewResult {
+  coordinates: [number, number][];
+  distanceKm: number;
+  durationMin: number;
+  source: 'osrm' | 'straight-line';
+}
+
+export type GeolocationErrorCode =
+  | 'PERMISSION_DENIED'
+  | 'POSITION_UNAVAILABLE'
+  | 'TIMEOUT'
+  | 'UNSUPPORTED';
+
+export class GeolocationServiceError extends Error {
+  code: GeolocationErrorCode;
+  constructor(code: GeolocationErrorCode, message: string) {
+    super(message);
+    this.code = code;
+  }
 }
 
 export const mapService = {
@@ -41,6 +62,20 @@ export const mapService = {
     }
   },
 
+  async reverseGeocode(lat: number, lng: number): Promise<string | null> {
+    const url = `https://nominatim.openstreetmap.org/reverse?format=json&lat=${encodeURIComponent(
+      lat
+    )}&lon=${encodeURIComponent(lng)}`;
+    try {
+      const res = await fetchWithTimeout(url, { headers: { Accept: 'application/json' } }, 8000);
+      if (!res.ok) return null;
+      const data = (await res.json()) as { display_name?: string };
+      return data.display_name || null;
+    } catch {
+      return null;
+    }
+  },
+
   calculateDistanceKm(lat1: number, lng1: number, lat2: number, lng2: number): number {
     const toRad = (deg: number) => (deg * Math.PI) / 180;
     const R = 6371;
@@ -52,10 +87,59 @@ export const mapService = {
     return Number((R * 2 * Math.atan2(Math.sqrt(a), Math.sqrt(1 - a))).toFixed(1));
   },
 
+  async getRoutePreview(
+    fromLat: number,
+    fromLng: number,
+    toLat: number,
+    toLng: number
+  ): Promise<RoutePreviewResult> {
+    const fallbackDistance = this.calculateDistanceKm(fromLat, fromLng, toLat, toLng);
+    const fallback: RoutePreviewResult = {
+      coordinates: [
+        [fromLat, fromLng],
+        [toLat, toLng],
+      ],
+      distanceKm: fallbackDistance,
+      durationMin: Math.max(3, Math.round((fallbackDistance / 22) * 60)),
+      source: 'straight-line',
+    };
+
+    const url = `https://router.project-osrm.org/route/v1/driving/${fromLng},${fromLat};${toLng},${toLat}?overview=full&geometries=geojson`;
+    try {
+      const res = await fetchWithTimeout(url, { headers: { Accept: 'application/json' } }, 7000);
+      if (!res.ok) return fallback;
+      const json = (await res.json()) as {
+        code?: string;
+        routes?: Array<{
+          distance: number;
+          duration: number;
+          geometry?: { coordinates?: Array<[number, number]> };
+        }>;
+      };
+      const route = json.routes?.[0];
+      const coords = route?.geometry?.coordinates;
+      if (!route || !coords || coords.length < 2) return fallback;
+
+      return {
+        coordinates: coords.map(([lng, lat]) => [lat, lng]),
+        distanceKm: Number((route.distance / 1000).toFixed(1)),
+        durationMin: Math.max(1, Math.round(route.duration / 60)),
+        source: 'osrm',
+      };
+    } catch {
+      return fallback;
+    }
+  },
+
   getCurrentPosition(): Promise<{ lat: number; lng: number }> {
     return new Promise((resolve, reject) => {
       if (typeof navigator === 'undefined' || !('geolocation' in navigator)) {
-        reject(new Error('Geolocation is not supported by this browser.'));
+        reject(
+          new GeolocationServiceError(
+            'UNSUPPORTED',
+            'Geolocation is not supported by this browser.'
+          )
+        );
         return;
       }
       navigator.geolocation.getCurrentPosition(
@@ -66,9 +150,32 @@ export const mapService = {
           });
         },
         (err) => {
-          reject(new Error(err.message || 'Location permission denied.'));
+          if (err.code === err.PERMISSION_DENIED) {
+            reject(
+              new GeolocationServiceError(
+                'PERMISSION_DENIED',
+                'Location permission was denied. Enable location access in browser settings or search an address instead.'
+              )
+            );
+            return;
+          }
+          if (err.code === err.TIMEOUT) {
+            reject(
+              new GeolocationServiceError(
+                'TIMEOUT',
+                'Location request timed out. Please tap Refresh GPS to try again.'
+              )
+            );
+            return;
+          }
+          reject(
+            new GeolocationServiceError(
+              'POSITION_UNAVAILABLE',
+              err.message || 'Unable to determine your current location.'
+            )
+          );
         },
-        { enableHighAccuracy: false, timeout: 8000, maximumAge: 60000 }
+        { enableHighAccuracy: true, timeout: 10000, maximumAge: 30000 }
       );
     });
   },

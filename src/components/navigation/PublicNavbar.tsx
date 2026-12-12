@@ -10,8 +10,8 @@ import { cn } from '@/utils/cn';
 const NAV_ITEMS = [
   { label: 'Home', to: '/' },
   { label: 'How It Works', to: '/how-it-works' },
-  { label: 'For Food Providers', to: '/#providers' },
-  { label: 'For NGOs', to: '/#ngos' },
+  { label: 'For Food Providers', to: '/for-providers' },
+  { label: 'For NGOs', to: '/for-ngos' },
   { label: 'Impact', to: '/#impact' },
   { label: 'About Us', to: '/about' },
   { label: 'Contact', to: '/contact' },
@@ -20,7 +20,7 @@ const NAV_ITEMS = [
 export const PublicNavbar: React.FC = () => {
   const [scrolled, setScrolled] = useState(false);
   const [mobileOpen, setMobileOpen] = useState(false);
-  const { currentUser, theme, toggleTheme } = useApp();
+  const { currentUser, theme, toggleTheme, logout } = useApp();
   const location = useLocation();
   const navigate = useNavigate();
 
@@ -54,8 +54,8 @@ export const PublicNavbar: React.FC = () => {
       className={cn(
         'fixed top-0 z-40 w-full transition-all duration-300',
         scrolled
-          ? 'border-b border-[#29505B]/15 bg-[#D8E1E3]/90 py-0 backdrop-blur-xl shadow-subtle'
-          : 'bg-[#D8E1E3]/65 py-1.5 backdrop-blur-md'
+          ? 'border-b border-[#29505B]/15 bg-[#D8E1E3]/90 py-0 backdrop-blur-xl shadow-subtle dark:border-white/10 dark:bg-[#0F1E23]/90'
+          : 'bg-[#D8E1E3]/65 py-1.5 backdrop-blur-md dark:bg-[#0F1E23]/75'
       )}
     >
       <div className={cn('mx-auto flex max-w-7xl items-center justify-between px-4 transition-all duration-300 sm:px-6 lg:px-8', scrolled ? 'h-14' : 'h-16')}>
@@ -68,7 +68,7 @@ export const PublicNavbar: React.FC = () => {
                 key={item.label}
                 type="button"
                 onClick={() => handleNavClick(item.to)}
-                className="rounded-lg px-3 py-2 text-sm font-medium text-[#29505B]/80 transition-colors hover:bg-[#29505B]/10 hover:text-[#29505B]"
+                className="rounded-lg px-3 py-2 text-sm font-medium text-[#29505B]/80 transition-colors hover:bg-[#29505B]/10 hover:text-[#29505B] dark:text-[#D8E1E3]/80 dark:hover:bg-white/10 dark:hover:text-white"
               >
                 {item.label}
               </button>
@@ -82,7 +82,7 @@ export const PublicNavbar: React.FC = () => {
                     'relative rounded-lg px-3 py-2 text-sm font-medium transition-colors',
                     isActive
                       ? 'text-[#BC6C29] font-semibold'
-                      : 'text-[#29505B]/80 hover:bg-[#29505B]/10 hover:text-[#29505B]'
+                      : 'text-[#29505B]/80 hover:bg-[#29505B]/10 hover:text-[#29505B] dark:text-[#D8E1E3]/80 dark:hover:bg-white/10 dark:hover:text-white'
                   )
                 }
               >
@@ -113,9 +113,14 @@ export const PublicNavbar: React.FC = () => {
           </button>
 
           {currentUser ? (
-            <Link to={`/${currentUser.role}`}>
-              <Button size="sm">Go to Dashboard</Button>
-            </Link>
+            <div className="flex items-center gap-2">
+              <Link to={`/${currentUser.role}`}>
+                <Button size="sm">Dashboard ({currentUser.role})</Button>
+              </Link>
+              <Button variant="ghost" size="sm" onClick={logout}>
+                Logout
+              </Button>
+            </div>
           ) : (
             <>
               <Link to="/login">

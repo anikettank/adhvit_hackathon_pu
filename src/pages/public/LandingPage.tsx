@@ -50,7 +50,7 @@ export const LandingPage: React.FC = () => {
   };
 
   return (
-    <div className="bg-[#D8E1E3] text-[#1D2C31]">
+    <div className="bg-[#D8E1E3] text-[#1D2C31] dark:bg-[#0F1E23] dark:text-[#D8E1E3]">
       <HeroSection onQuickRole={handleQuickRole} />
       <ProblemSection />
       <HowItWorksSection />
@@ -58,13 +58,12 @@ export const LandingPage: React.FC = () => {
         listings={listings}
         organisations={organisations}
         onSelectListing={(id) => {
-          loginAsDemo('ngo');
-          navigate(`/ngo/food/${id}`);
+          navigate(`/login?role=ngo&redirect=${encodeURIComponent(`/ngo/food/${id}`)}`);
         }}
-        onOpenAdmin={() => handleQuickRole('admin')}
+        onOpenPortal={() => navigate('/for-ngos')}
       />
       <ImpactChartsSection />
-      <RolesSection onQuickRole={handleQuickRole} />
+      <RolesSection />
       <StoriesSection />
       <FinalCtaSection />
     </div>

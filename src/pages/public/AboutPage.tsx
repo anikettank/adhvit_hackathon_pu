@@ -9,27 +9,6 @@ import {
   StaggerItem,
 } from '@/components/animations/MotionPrimitives';
 
-const TEAM = [
-  {
-    name: 'Aniket Sharma',
-    role: 'Product & Platform Architecture',
-    bio: 'Designs logistics-grade food rescue workflows and real-time matching systems.',
-    avatar: 'https://images.unsplash.com/photo-1519085360753-af0119f7cbe7?auto=format&fit=crop&w=400&q=80',
-  },
-  {
-    name: 'Dr. Kavita Rao',
-    role: 'Food Safety & NGO Compliance',
-    bio: 'Leads cold-chain guidelines, FSSAI declaration standards, and shelter onboarding.',
-    avatar: 'https://images.unsplash.com/photo-1580489944761-15a19d654956?auto=format&fit=crop&w=400&q=80',
-  },
-  {
-    name: 'Rohan Kulkarni',
-    role: 'Volunteer Fleet Operations',
-    bio: 'Coordinates last-mile volunteer dispatch, route density, and QR handover protocols.',
-    avatar: 'https://images.unsplash.com/photo-1507003211169-0a1dd7228f2d?auto=format&fit=crop&w=400&q=80',
-  },
-];
-
 export const AboutPage: React.FC = () => {
   return (
     <PageTransition>
@@ -38,7 +17,7 @@ export const AboutPage: React.FC = () => {
           <div className="grid items-center gap-12 lg:grid-cols-12">
             <ScrollReveal className="lg:col-span-6 space-y-5">
               <span className="inline-flex items-center gap-1.5 rounded-full bg-mint px-3 py-1 text-xs font-semibold text-forest">
-                <Leaf className="h-3.5 w-3.5 text-emerald" /> About FoodBridge
+                <Leaf className="h-3.5 w-3.5 text-emerald" /> About Share Dish
               </span>
               <h1 className="font-heading text-4xl font-extrabold tracking-tight text-forest dark:text-ivory sm:text-5xl">
                 Closing the Last Mile Between Surplus Food and Empty Plates.
@@ -46,7 +25,7 @@ export const AboutPage: React.FC = () => {
               <p className="text-base leading-relaxed text-muted-foreground">
                 Every evening, tonnes of freshly prepared, unserved food from hotels, corporate
                 canteens, and events go to landfill—often within kilometres of community shelters
-                seeking nutritious meals. FoodBridge replaces ad-hoc phone calls with structured,
+                seeking nutritious meals. Share Dish replaces ad-hoc phone calls with structured,
                 safety-first logistics.
               </p>
               <div className="flex flex-wrap gap-3 pt-2">
@@ -132,42 +111,6 @@ export const AboutPage: React.FC = () => {
               </div>
             ))}
           </div>
-        </div>
-      </section>
-
-      <section className="bg-card py-20">
-        <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
-          <ScrollReveal className="flex flex-col justify-between gap-4 sm:flex-row sm:items-end">
-            <div>
-              <span className="text-xs font-semibold uppercase tracking-wider text-emerald-700 dark:text-emerald-400">
-                The Team (Demo)
-              </span>
-              <h2 className="mt-2 font-heading text-3xl font-bold text-foreground">
-                Builders Behind FoodBridge
-              </h2>
-            </div>
-          </ScrollReveal>
-
-          <StaggerContainer className="mt-10 grid gap-8 md:grid-cols-3">
-            {TEAM.map((member) => (
-              <StaggerItem key={member.name}>
-                <div className="overflow-hidden rounded-2xl border border-border bg-ivory/50 dark:bg-muted/20">
-                  <img
-                    src={member.avatar}
-                    alt={member.name}
-                    className="h-60 w-full object-cover"
-                  />
-                  <div className="p-6">
-                    <h3 className="font-heading text-lg font-bold text-foreground">{member.name}</h3>
-                    <p className="text-xs font-semibold text-emerald-700 dark:text-emerald-400">
-                      {member.role}
-                    </p>
-                    <p className="mt-2.5 text-sm text-muted-foreground">{member.bio}</p>
-                  </div>
-                </div>
-              </StaggerItem>
-            ))}
-          </StaggerContainer>
         </div>
       </section>
     </PageTransition>

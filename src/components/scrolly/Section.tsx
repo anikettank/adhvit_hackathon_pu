@@ -25,7 +25,7 @@ export const GlassCard: React.FC<GlassCardProps> = ({ children, className, glow 
   return (
     <div
       className={cn(
-        'rounded-2xl border border-[#29505B]/15 bg-white/80 backdrop-blur-xl shadow-subtle transition-all duration-300',
+        'rounded-2xl border border-[#29505B]/15 bg-white/80 backdrop-blur-xl shadow-subtle transition-all duration-300 dark:border-white/10 dark:bg-[#162A30]/85',
         glow && 'hover:border-[#BC6C29]/45 hover:shadow-card',
         className
       )}

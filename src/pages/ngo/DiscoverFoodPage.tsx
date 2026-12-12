@@ -1,7 +1,8 @@
 import React, { useMemo, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { LayoutGrid, List, LocateFixed, Search } from 'lucide-react';
+import { LayoutGrid, List, LocateFixed, MapPin, Search } from 'lucide-react';
 import { FoodListingCard } from '@/components/cards/FoodListingCard';
+import { FoodMap } from '@/components/maps/FoodMap';
 import { EmptyState } from '@/components/common/EmptyState';
 import { PageTransition } from '@/components/animations/MotionPrimitives';
 import { useApp } from '@/context/AppContext';
@@ -9,10 +10,10 @@ import { mapService } from '@/services/external/mapService';
 import { getRemainingQuantity } from '@/utils/formatters';
 
 export const DiscoverFoodPage: React.FC = () => {
-  const { listings, savedListingIds, toggleSaveListing } = useApp();
+  const { listings, organisations, savedListingIds, toggleSaveListing } = useApp();
   const navigate = useNavigate();
 
-  const [viewMode, setViewMode] = useState<'grid' | 'list'>('grid');
+  const [viewMode, setViewMode] = useState<'grid' | 'list' | 'map'>('grid');
   const [search, setSearch] = useState('');
   const [category, setCategory] = useState('all');
   const [dietary, setDietary] = useState('all');
@@ -141,6 +142,14 @@ export const DiscoverFoodPage: React.FC = () => {
             >
               <List className="h-4 w-4" />
             </button>
+            <button
+              type="button"
+              onClick={() => setViewMode('map')}
+              aria-label="Map view"
+              className={`rounded-md p-1.5 ${viewMode === 'map' ? 'bg-forest text-ivory' : 'text-muted-foreground'}`}
+            >
+              <MapPin className="h-4 w-4" />
+            </button>
           </div>
         </div>
 
@@ -181,7 +190,29 @@ export const DiscoverFoodPage: React.FC = () => {
         </div>
       </div>
 
-      {filtered.length === 0 ? (
+      {viewMode === 'map' ? (
+        <FoodMap
+          listings={filtered}
+          organisations={organisations}
+          heightClass="h-[520px]"
+          userLocation={userCoords}
+          onUserLocationChange={(coords) => {
+            if (!coords) {
+              setUserCoords(null);
+              setLocationNote('');
+              return;
+            }
+            setUserCoords({ lat: coords.lat, lng: coords.lng });
+            setSortBy('distance');
+            setLocationNote(
+              coords.label
+                ? `Sorted from ${coords.label}`
+                : `Sorted from GPS (${coords.lat.toFixed(3)}, ${coords.lng.toFixed(3)})`
+            );
+          }}
+          onSelectListing={(id) => navigate(`/ngo/food/${id}`)}
+        />
+      ) : filtered.length === 0 ? (
         <EmptyState
           title="No available food matches your filters"
           description="Try increasing your distance radius or clearing category filters."

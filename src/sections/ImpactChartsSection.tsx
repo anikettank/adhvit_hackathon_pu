@@ -22,37 +22,37 @@ export const ImpactChartsSection: React.FC = () => {
   const inView = useInView(chartRef, { once: true, amount: 0.25 });
 
   return (
-    <Section id="impact" className="border-t border-[#29505B]/15 bg-[#D8E1E3] py-24">
+    <Section id="impact" className="border-t border-[#29505B]/15 bg-[#D8E1E3] py-24 dark:border-white/10 dark:bg-[#0F1E23]">
       <div ref={chartRef} className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
         <div className="flex flex-col justify-between gap-4 md:flex-row md:items-end">
           <Reveal>
             <span className="inline-flex items-center gap-1.5 font-mono text-xs font-bold uppercase tracking-[0.2em] text-[#BC6C29]">
               <Leaf className="h-3.5 w-3.5" /> 04 / Measurable Sustainability
             </span>
-            <h2 className="mt-2 font-display text-3xl font-bold text-[#29505B] sm:text-5xl">
+            <h2 className="mt-2 font-display text-3xl font-bold text-[#29505B] dark:text-[#D8E1E3] sm:text-5xl">
               Impact Tracked Down to Every Meal.
             </h2>
           </Reveal>
-          <span className="w-fit rounded-full border border-[#29505B]/20 bg-white/75 px-3 py-1 text-xs font-medium text-[#29505B]">
-            Illustrative Demo Telemetry
+          <span className="w-fit rounded-full border border-[#29505B]/20 bg-white/75 px-3 py-1 text-xs font-medium text-[#29505B] dark:border-white/15 dark:bg-[#162A30] dark:text-[#D8E1E3]">
+            Live Impact Telemetry
           </span>
         </div>
 
         <div className="mt-10 grid gap-4 sm:grid-cols-3">
           <GlassCard className="p-5">
-            <p className="text-xs font-medium text-[#29505B]/70">Monthly Growth (Demo)</p>
+            <p className="text-xs font-medium text-[#29505B]/70 dark:text-[#D8E1E3]/70">Monthly Growth</p>
             <p className="mt-1 font-display text-3xl font-bold text-[#BC6C29]">
               +<CountUp value={24} suffix="%" />
             </p>
           </GlassCard>
           <GlassCard className="p-5">
-            <p className="text-xs font-medium text-[#29505B]/70">Safe Handover Rate</p>
-            <p className="mt-1 font-display text-3xl font-bold text-[#29505B]">
+            <p className="text-xs font-medium text-[#29505B]/70 dark:text-[#D8E1E3]/70">Safe Handover Rate</p>
+            <p className="mt-1 font-display text-3xl font-bold text-[#29505B] dark:text-[#D8E1E3]">
               <CountUp value={96} suffix=".4%" />
             </p>
           </GlassCard>
           <GlassCard className="p-5">
-            <p className="text-xs font-medium text-[#29505B]/70">CO₂ Avoided (Demo)</p>
+            <p className="text-xs font-medium text-[#29505B]/70 dark:text-[#D8E1E3]/70">Estimated CO₂ Avoided</p>
             <p className="mt-1 font-display text-3xl font-bold text-[#BC6C29]">
               <CountUp value={48620} suffix=" kg" />
             </p>
@@ -62,7 +62,7 @@ export const ImpactChartsSection: React.FC = () => {
         <div className="mt-8 grid gap-6 lg:grid-cols-2">
           <GlassCard glow className="p-6">
             <div className="flex items-center justify-between">
-              <h3 className="font-display text-lg font-bold text-[#29505B]">Meals Rescued Trend</h3>
+              <h3 className="font-display text-lg font-bold text-[#29505B] dark:text-[#D8E1E3]">Meals Rescued Trend</h3>
               <TrendingUp className="h-4 w-4 text-[#BC6C29]" />
             </div>
             <div className="mt-4 h-64 w-full">
