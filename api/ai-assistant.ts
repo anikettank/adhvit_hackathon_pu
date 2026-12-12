@@ -118,7 +118,7 @@ export default async function handler(req: ReqLike, res: ResLike) {
           signal: controller.signal,
           body: JSON.stringify({
             contents: [{ role: 'user', parts: [{ text: promptText }] }],
-            generationConfig: { temperature: 0.5, maxOutputTokens: 450 },
+            generationConfig: { temperature: 0.5, maxOutputTokens: 2048 },
           }),
         });
         clearTimeout(timer);

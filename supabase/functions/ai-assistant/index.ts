@@ -80,7 +80,7 @@ Deno.serve(async (req) => {
         ],
         generationConfig: {
           temperature: 0.5,
-          maxOutputTokens: 350,
+          maxOutputTokens: 2048,
         },
       }),
     });
