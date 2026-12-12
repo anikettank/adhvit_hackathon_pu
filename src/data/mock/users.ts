@@ -3,7 +3,7 @@ import { User } from '@/types';
 export const DEMO_USERS: Record<'provider' | 'ngo' | 'volunteer' | 'admin', User> = {
   provider: {
     id: 'usr-prov-1',
-    name: 'Aarav Mehta',
+    name: 'Roshan Patel',
     email: 'provider@foodbridge.demo',
     role: 'provider',
     phone: '+91 98450 11223',
@@ -17,7 +17,7 @@ export const DEMO_USERS: Record<'provider' | 'ngo' | 'volunteer' | 'admin', User
   },
   ngo: {
     id: 'usr-ngo-1',
-    name: 'Priya Nair',
+    name: 'Manjeet Shekhawat',
     email: 'ngo@foodbridge.demo',
     role: 'ngo',
     phone: '+91 98450 44556',
@@ -31,7 +31,7 @@ export const DEMO_USERS: Record<'provider' | 'ngo' | 'volunteer' | 'admin', User
   },
   volunteer: {
     id: 'usr-vol-1',
-    name: 'Rohan Kulkarni',
+    name: 'Aniket',
     email: 'volunteer@foodbridge.demo',
     role: 'volunteer',
     phone: '+91 99001 77889',
@@ -48,7 +48,7 @@ export const DEMO_USERS: Record<'provider' | 'ngo' | 'volunteer' | 'admin', User
   },
   admin: {
     id: 'usr-adm-1',
-    name: 'Dr. Kavita Rao',
+    name: 'Harshit Thakkar',
     email: 'admin@foodbridge.demo',
     role: 'admin',
     phone: '+91 98450 99000',
