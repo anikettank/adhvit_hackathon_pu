@@ -31,7 +31,7 @@ Deno.serve(async (req) => {
     const prompt = `Suggest a JSON object with keys suggestedTitle, suggestedDescription, suggestedCategory (cooked_meals|bakery|fruits|vegetables|packaged_food|dairy|other), suggestedFoodType (vegetarian|non_vegetarian|vegan), suggestedTags (string[]) for surplus food: "${foodName}" - "${description}". Never claim food safety certification.`;
 
     const res = await fetch(
-      `https://generativelanguage.googleapis.com/v1beta/models/gemini-2.0-flash:generateContent?key=${apiKey}`,
+      `https://generativelanguage.googleapis.com/v1beta/models/gemini-3.5-flash-lite:generateContent?key=${apiKey}`,
       {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
