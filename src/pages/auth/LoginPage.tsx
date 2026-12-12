@@ -22,6 +22,7 @@ import { Button } from '@/components/common/Button';
 import { PageTransition } from '@/components/animations/MotionPrimitives';
 import { useApp } from '@/context/AppContext';
 import { useToast } from '@/context/ToastContext';
+import { isSupabaseConfigured, supabase } from '@/lib/supabase';
 import { oauthService } from '@/services/external/oauthService';
 import { UserRole } from '@/types';
 import { cn } from '@/utils/cn';
@@ -129,6 +130,7 @@ export const LoginPage: React.FC<{ fixedRole?: UserRole }> = ({ fixedRole }) => 
     register,
     handleSubmit,
     setValue,
+    getValues,
     formState: { errors, isSubmitting },
   } = useForm<LoginValues>({
     resolver: zodResolver(loginSchema),
@@ -292,13 +294,35 @@ export const LoginPage: React.FC<{ fixedRole?: UserRole }> = ({ fixedRole }) => 
                 </label>
                 <button
                   type="button"
-                  onClick={() =>
-                    toast({
-                      title: 'Password reset',
-                      description: 'Use Supabase password recovery or instant portal access below.',
-                      type: 'info',
-                    })
-                  }
+                  onClick={async () => {
+                    const email = getValues('email')?.trim();
+                    if (!email || !email.includes('@')) {
+                      toast({
+                        title: 'Enter your email first',
+                        description: 'Type your registered email above to receive a reset link.',
+                        type: 'warning',
+                      });
+                      return;
+                    }
+                    if (isSupabaseConfigured && supabase) {
+                      const { error } = await supabase.auth.resetPasswordForEmail(email, {
+                        redirectTo: `${window.location.origin}/login`,
+                      });
+                      toast({
+                        title: error ? 'Reset failed' : 'Password reset email sent',
+                        description: error
+                          ? error.message
+                          : `Check ${email} for your Share Dish password reset link.`,
+                        type: error ? 'error' : 'success',
+                      });
+                    } else {
+                      toast({
+                        title: 'Supabase not configured',
+                        description: 'Configure Supabase Auth to send password reset emails.',
+                        type: 'info',
+                      });
+                    }
+                  }}
                   className="text-xs font-medium text-[#BC6C29] hover:underline"
                 >
                   Forgot password?

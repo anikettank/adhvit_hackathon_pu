@@ -101,7 +101,7 @@ export default async function handler(req: ReqLike, res: ResLike) {
       ? `${systemPrompt}\n\nRecent conversation:\n${historyLines}\n\nUser: ${message}`
       : `${systemPrompt}\n\nUser: ${message}`;
 
-    const models = ['gemini-2.0-flash', 'gemini-1.5-flash'];
+    const models = ['gemini-2.5-flash', 'gemini-2.0-flash', 'gemini-2.0-flash-lite'];
     let lastError = 'Gemini request failed.';
 
     for (const model of models) {

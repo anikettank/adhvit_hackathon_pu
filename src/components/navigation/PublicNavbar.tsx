@@ -12,6 +12,7 @@ const NAV_ITEMS = [
   { label: 'How It Works', to: '/how-it-works' },
   { label: 'For Food Providers', to: '/for-providers' },
   { label: 'For NGOs', to: '/for-ngos' },
+  { label: 'For Volunteers', to: '/for-volunteers' },
   { label: 'Impact', to: '/#impact' },
   { label: 'About Us', to: '/about' },
   { label: 'Contact', to: '/contact' },

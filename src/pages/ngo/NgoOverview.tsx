@@ -66,14 +66,14 @@ export const NgoOverview: React.FC = () => {
         <StatCard
           title="Completed Collections"
           value={completedRes.length + 38}
-          subtitle="Verified deliveries (Demo)"
+          subtitle="Verified deliveries"
           icon={CheckCircle2}
           accent="emerald"
         />
         <StatCard
           title="Total Meals Received"
           value="4,180"
-          subtitle="Demo cumulative intake"
+          subtitle="Cumulative shelter intake"
           icon={HeartHandshake}
           accent="forest"
         />

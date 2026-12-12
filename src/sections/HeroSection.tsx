@@ -62,15 +62,22 @@ export const HeroSection: React.FC<HeroSectionProps> = ({ onQuickRole }) => {
               community shelters, and volunteer drivers—turning extra food into hope on a live map.
             </p>
 
-            <div className="flex flex-wrap items-center gap-4 pt-2">
+            <div className="flex flex-wrap items-center gap-3 pt-2">
               <MagneticButton onClick={() => onQuickRole('provider')}>
                 Donate Surplus Food
                 <ArrowRight className="h-4 w-4" />
               </MagneticButton>
               <MagneticButton variant="glass" onClick={() => onQuickRole('ngo')}>
                 <MapPin className="h-4 w-4 text-[#BC6C29]" />
-                Find Food Nearby
+                Join as NGO
               </MagneticButton>
+              <button
+                type="button"
+                onClick={() => onQuickRole('volunteer')}
+                className="inline-flex items-center gap-1.5 rounded-xl border border-[#29505B]/25 px-4 py-2.5 text-sm font-semibold text-[#29505B] transition hover:border-[#BC6C29] hover:text-[#BC6C29] dark:border-white/20 dark:text-[#D8E1E3]"
+              >
+                Become a Volunteer →
+              </button>
             </div>
 
             <div className="flex flex-wrap items-center gap-6 pt-3 text-xs font-semibold text-[#29505B]/75 dark:text-[#D8E1E3]/75">

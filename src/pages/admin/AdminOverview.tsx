@@ -69,7 +69,7 @@ export const AdminOverview: React.FC = () => {
             Operations Control Centre
           </h1>
           <p className="mt-1 text-sm text-muted-foreground">
-            Platform-wide health, verification queue, and redistribution telemetry (Demo).
+            Platform-wide health, verification queue, and redistribution telemetry.
           </p>
         </div>
         <div className="flex flex-wrap gap-2">

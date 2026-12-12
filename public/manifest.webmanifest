@@ -1,0 +1,16 @@
+{
+  "name": "Share Dish — Good Food. Right Place. Zero Waste.",
+  "short_name": "Share Dish",
+  "description": "Connecting surplus food from restaurants and kitchens with verified NGOs and volunteer drivers.",
+  "start_url": "/",
+  "display": "standalone",
+  "background_color": "#D8E1E3",
+  "theme_color": "#29505B",
+  "icons": [
+    {
+      "src": "/favicon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml"
+    }
+  ]
+}

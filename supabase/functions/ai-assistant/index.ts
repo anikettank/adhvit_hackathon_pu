@@ -64,7 +64,7 @@ Deno.serve(async (req) => {
       .filter(Boolean)
       .join('\n');
 
-    const geminiUrl = `https://generativelanguage.googleapis.com/v1beta/models/gemini-2.0-flash:generateContent?key=${encodeURIComponent(
+    const geminiUrl = `https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent?key=${encodeURIComponent(
       geminiApiKey
     )}`;
 
