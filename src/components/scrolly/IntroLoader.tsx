@@ -28,23 +28,11 @@ export const IntroLoader: React.FC = () => {
             transition={{ duration: 0.28 }}
             className="flex flex-col items-center gap-3"
           >
-            <div className="flex h-13 w-13 items-center justify-center rounded-2xl bg-[#29505B] p-2.5 text-[#FAF7F2] shadow-card dark:bg-[#BC6C29]">
-              <svg width="26" height="26" viewBox="0 0 24 24" fill="none" aria-hidden="true" className="stroke-current">
-                <path
-                  d="M4 13.5C4 17.6421 7.58172 20 12 20C16.4183 20 20 17.6421 20 13.5H4Z"
-                  fill="currentColor"
-                  fillOpacity="0.22"
-                  strokeWidth="2"
-                  strokeLinejoin="round"
-                />
-                <path
-                  d="M8.5 10C8.5 7.5 10.2 5.5 12 4.5C13.8 5.5 15.5 7.5 15.5 10"
-                  strokeWidth="1.9"
-                  strokeLinecap="round"
-                />
-                <circle cx="12" cy="9.5" r="1.4" fill="#BC6C29" stroke="none" />
-              </svg>
-            </div>
+            <img
+              src="/logo.svg"
+              alt="Share Dish"
+              className="h-16 w-16 rounded-full shadow-card"
+            />
             <p className="font-display text-sm font-extrabold tracking-[0.22em] uppercase text-[#29505B] dark:text-[#D8E1E3]">
               Share<span className="text-[#BC6C29]">Dish</span>
             </p>

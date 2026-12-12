@@ -1,0 +1,50 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 128 128" fill="none">
+  <!-- Outer dark teal ring -->
+  <circle cx="64" cy="64" r="60" fill="#29505B" />
+  <!-- Warm cream inner disc with subtle pin-tail notch -->
+  <path
+    d="M64 12C35.28 12 12 35.28 12 64C12 79.4 18.7 93.24 29.36 102.76L63.5 117.5L96.8 103.5C108.5 93.96 116 79.86 116 64C116 35.28 92.72 12 64 12Z"
+    fill="#FAF7F2"
+  />
+  <!-- Steam wisps -->
+  <path
+    d="M46 47C42.5 41 43.5 34.5 47 29C45 34.5 46.5 39.5 49 45.5L46 47Z"
+    fill="#BC6C29"
+  />
+  <path
+    d="M54.5 44.5C52 38 53 31 56.5 24.5C54.8 30.5 56 36.5 58 43L54.5 44.5Z"
+    fill="#BC6C29"
+  />
+  <!-- Cloche knob -->
+  <circle cx="51" cy="48.5" r="3.5" fill="#BC6C29" />
+  <!-- Cloche dome -->
+  <path
+    d="M28 73C28 59.75 38.3 49 51 49C63.7 49 74 59.75 74 73H28Z"
+    fill="#BC6C29"
+  />
+  <!-- Leaf cutout inside cloche -->
+  <path
+    d="M46.5 72.5C47.5 64 53.5 58.5 62.5 57.5C61.5 65.5 56.5 71 46.5 72.5Z"
+    fill="#FAF7F2"
+  />
+  <!-- Serving tray -->
+  <rect x="24" y="75.5" width="54" height="4.5" rx="2.25" fill="#BC6C29" />
+  <!-- Route start dot -->
+  <circle cx="43.5" cy="93.5" r="4" fill="#BC6C29" />
+  <!-- Dashed route path -->
+  <path
+    d="M50 91.5C65 89 83 84 91 66"
+    stroke="#29505B"
+    stroke-width="3.2"
+    stroke-linecap="round"
+    stroke-dasharray="5 6"
+  />
+  <!-- Pin base ring -->
+  <ellipse cx="92.5" cy="61.5" rx="9" ry="3.2" stroke="#29505B" stroke-width="2.4" />
+  <!-- Location pin -->
+  <path
+    d="M92.5 38C86.7 38 82 42.7 82 48.5C82 55.6 92.5 62 92.5 62C92.5 62 103 55.6 103 48.5C103 42.7 98.3 38 92.5 38Z"
+    fill="#BC6C29"
+  />
+  <circle cx="92.5" cy="48.2" r="4" fill="#FAF7F2" />
+</svg>
