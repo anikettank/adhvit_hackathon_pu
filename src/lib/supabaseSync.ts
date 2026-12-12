@@ -113,15 +113,26 @@ export async function insertListingToSupabase(
   let providerOrgId = isUuid(listing.providerId) ? listing.providerId : undefined;
 
   if (!providerOrgId) {
-    // Ensure profile exists for this auth user
-    await supabase.from('profiles').upsert({
-      id: session.user.id,
-      full_name: fallbackUser?.name || session.user.email?.split('@')[0] || 'Provider',
-      email: fallbackUser?.email || session.user.email || '',
-      phone: fallbackUser?.phone || listing.contactPhone || '',
-      role: 'provider',
-      account_status: 'active',
-    });
+    // Ensure profile exists without triggering role-escalation trigger on existing rows
+    const { data: existingProfile } = await supabase
+      .from('profiles')
+      .select('id, role')
+      .eq('id', session.user.id)
+      .maybeSingle();
+
+    if (!existingProfile) {
+      const { error: profErr } = await supabase.from('profiles').insert({
+        id: session.user.id,
+        full_name: fallbackUser?.name || session.user.email?.split('@')[0] || 'Provider',
+        email: fallbackUser?.email || session.user.email || '',
+        phone: fallbackUser?.phone || listing.contactPhone || '',
+        role: 'provider',
+        account_status: 'active',
+      });
+      if (profErr) {
+        return { error: `Profile creation failed: ${profErr.message}` };
+      }
+    }
 
     // Look up or create organisation for this user
     const { data: existingOrg } = await supabase
@@ -141,8 +152,8 @@ export async function insertListingToSupabase(
           organisation_type: 'restaurant',
           email: fallbackUser?.email || session.user.email || '',
           phone: fallbackUser?.phone || listing.contactPhone || '+91 98450 00000',
-          address: listing.pickupAddress || 'Bengaluru',
-          city: 'Bengaluru',
+          address: listing.pickupAddress || 'Local Hub',
+          city: 'Local Hub',
           verification_status: 'verified',
         })
         .select('id')
@@ -154,6 +165,14 @@ export async function insertListingToSupabase(
       providerOrgId = newOrg.id;
     }
   }
+
+  // Ensure pickup_deadline > pickup_start_time to satisfy chk_valid_deadline
+  const startMs = new Date(listing.pickupStartTime).getTime();
+  const endMs = new Date(listing.pickupDeadline).getTime();
+  const safeDeadline =
+    Number.isFinite(startMs) && Number.isFinite(endMs) && endMs > startMs
+      ? listing.pickupDeadline
+      : new Date((Number.isFinite(startMs) ? startMs : Date.now()) + 3 * 3600 * 1000).toISOString();
 
   const { data, error } = await supabase
     .from('food_listings')
@@ -171,7 +190,7 @@ export async function insertListingToSupabase(
       preparation_date: listing.preparationDate,
       preparation_time: listing.preparationTime,
       pickup_start_time: listing.pickupStartTime,
-      pickup_deadline: listing.pickupDeadline,
+      pickup_deadline: safeDeadline,
       storage_condition: listing.storageConditions,
       packaging_condition: listing.packagingCondition,
       ingredient_information: listing.ingredients,
@@ -243,5 +262,53 @@ export async function verifyOrganisationInSupabase(
     .from('organisations')
     .update({ verification_status: status })
     .eq('id', orgId);
+  return error ? { error: error.message } : {};
+}
+
+
+export async function createReservationInSupabase(params: {
+  listingId: string;
+  ngoId?: string;
+  reservedQuantityKg: number;
+  intendedCollectionTime: string;
+  specialInstructions?: string;
+}): Promise<{ id?: string; ngoId?: string; error?: string }> {
+  if (!isSupabaseConfigured || !supabase) return { error: 'Supabase not configured' };
+  if (!isUuid(params.listingId)) return { error: 'Listing is not synced to Supabase yet' };
+
+  const { data: sessionData } = await supabase.auth.getSession();
+  const session = sessionData.session;
+  if (!session) return { error: 'Not signed in with a real Supabase Auth account' };
+
+  let resolvedNgoId = isUuid(params.ngoId) ? params.ngoId : undefined;
+  if (!resolvedNgoId) {
+    const { data: org } = await supabase
+      .from('organisations')
+      .select('id')
+      .eq('owner_id', session.user.id)
+      .maybeSingle();
+    resolvedNgoId = org?.id;
+  }
+
+  if (!resolvedNgoId) {
+    return { error: 'NGO organisation profile not found for your account.' };
+  }
+
+  const { data, error } = await supabase.rpc('create_food_reservation', {
+    p_listing_id: params.listingId,
+    p_ngo_id: resolvedNgoId,
+    p_reserved_quantity: params.reservedQuantityKg,
+    p_requested_pickup_time: params.intendedCollectionTime,
+    p_special_instructions: params.specialInstructions || null,
+  });
+
+  if (error) return { error: error.message };
+  const row = data as { id?: string } | null;
+  return { id: row?.id, ngoId: resolvedNgoId };
+}
+
+export async function claimVolunteerTaskInSupabase(taskId: string): Promise<{ error?: string }> {
+  if (!isSupabaseConfigured || !supabase || !isUuid(taskId)) return {};
+  const { error } = await supabase.rpc('claim_volunteer_task', { p_task_id: taskId });
   return error ? { error: error.message } : {};
 }

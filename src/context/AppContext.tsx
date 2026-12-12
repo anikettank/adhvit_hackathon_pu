@@ -27,6 +27,8 @@ import {
 } from '@/data/mock/reservations';
 import { isSupabaseConfigured, supabase } from '@/lib/supabase';
 import {
+  claimVolunteerTaskInSupabase,
+  createReservationInSupabase,
   insertListingToSupabase,
   isUuid,
   mapDbListingToFrontend,
@@ -470,6 +472,24 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
               : l
           ),
         }));
+      } else if (res.error && !res.error.includes('Not signed in with a real Supabase Auth account')) {
+        console.error('[Supabase] Listing insert failed:', res.error);
+        setState((prev) => ({
+          ...prev,
+          listings: prev.listings.filter((l) => l.id !== newListing.id),
+          notifications: [
+            {
+              id: `notif-err-${Date.now()}`,
+              role: 'provider',
+              title: 'Database Save Failed',
+              message: `Could not save "${newListing.title}" to Supabase: ${res.error}`,
+              type: 'warning',
+              read: false,
+              createdAt: new Date().toISOString(),
+            },
+            ...prev.notifications,
+          ],
+        }));
       }
     });
 
@@ -614,13 +634,50 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
       ],
     }));
 
-    if (isSupabaseConfigured && supabase && isUuid(listing.id) && isUuid(ngoId)) {
-      void supabase.rpc('create_food_reservation', {
-        p_listing_id: listing.id,
-        p_ngo_id: ngoId,
-        p_reserved_quantity: reservedQuantityKg,
-        p_requested_pickup_time: intendedCollectionTime,
-        p_special_instructions: specialInstructions || null,
+    if (isSupabaseConfigured && supabase && isUuid(listing.id)) {
+      void createReservationInSupabase({
+        listingId: listing.id,
+        ngoId: state.currentUser?.organisationId,
+        reservedQuantityKg,
+        intendedCollectionTime,
+        specialInstructions,
+      }).then((res) => {
+        if (res.id) {
+          setState((prev) => ({
+            ...prev,
+            currentUser:
+              prev.currentUser && res.ngoId
+                ? { ...prev.currentUser, organisationId: res.ngoId }
+                : prev.currentUser,
+            reservations: prev.reservations.map((r) =>
+              r.id === resId ? { ...r, id: res.id!, ngoId: res.ngoId || r.ngoId } : r
+            ),
+          }));
+        } else if (res.error && !res.error.includes('Not signed in with a real Supabase Auth account')) {
+          console.error('[Supabase] Reservation RPC failed:', res.error);
+          setState((prev) => ({
+            ...prev,
+            listings: prev.listings.map((l) =>
+              l.id === listingId
+                ? { ...l, reservedQuantityKg: listing.reservedQuantityKg, status: listing.status }
+                : l
+            ),
+            reservations: prev.reservations.filter((r) => r.id !== resId),
+            volunteerTasks: prev.volunteerTasks.filter((t) => t.id !== newTask.id),
+            notifications: [
+              {
+                id: `notif-res-err-${Date.now()}`,
+                role: 'ngo',
+                title: 'Reservation Failed',
+                message: res.error!,
+                type: 'warning',
+                read: false,
+                createdAt: new Date().toISOString(),
+              },
+              ...prev.notifications,
+            ],
+          }));
+        }
       });
     }
 
@@ -690,6 +747,9 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
           };
         }),
       };
+    });
+    void claimVolunteerTaskInSupabase(taskId).then((res) => {
+      if (res.error) console.warn('[Supabase] Task claim failed:', res.error);
     });
     return true;
   };
